@@ -75,7 +75,12 @@ export default class BujoPowerEditor extends Plugin {
       void this.retireOldPlugin();
     });
     this.registerEvent(this.app.workspace.on("layout-change", () => this.scanToolbars()));
-    this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.scanToolbars()));
+    this.registerEvent(
+      this.app.workspace.on("active-leaf-change", () => {
+        this.scanToolbars();
+        this.queueButtonState();
+      })
+    );
   }
 
   onunload() {
@@ -387,9 +392,45 @@ export default class BujoPowerEditor extends Plugin {
       this.openMenu(view.editor, { x: r.left, y: r.bottom + 4 });
     });
     const anchor = bar.querySelector(':scope > button[aria-label="Checklist"]');
-    if (anchor) anchor.insertAdjacentElement("afterend", btn);
-    else bar.appendChild(btn);
+    if (anchor) {
+      anchor.insertAdjacentElement("afterend", btn);
+      // Power Editor lights Checklist on any "- [c]" line; on a BuJo line the
+      // BuJo button lights instead, so take Checklist's highlight back off.
+      const mo = new MutationObserver(() => {
+        if (anchor.classList.contains("is-active") && this.onBujoLine(view)) anchor.classList.remove("is-active");
+      });
+      mo.observe(anchor, { attributes: true, attributeFilter: ["class"] });
+      this.register(() => mo.disconnect());
+    } else bar.appendChild(btn);
+    this.updateButtonState(view);
   }
+
+  /** Whether the cursor's line carries one of the drawn BuJo bullets. */
+  private onBujoLine(view: MarkdownView): boolean {
+    if (view.getMode() !== "source") return false;
+    const ed = view.editor;
+    const p = parseLine(ed.getLine(ed.getCursor().line) ?? "");
+    if (!p.isTask) return false;
+    const b = this.bullets().find((x) => (x.char === "" ? " " : x.char) === p.char);
+    return !!b && b.icon !== NATIVE;
+  }
+
+  private updateButtonState(view: MarkdownView) {
+    const btn = view.containerEl.querySelector(":scope > .ped-toolbar > .bujo-ped-btn");
+    if (!btn) return;
+    const on = this.onBujoLine(view);
+    btn.toggleClass("is-active", on);
+    if (on) view.containerEl.querySelector(':scope > .ped-toolbar > button[aria-label="Checklist"]')?.removeClass("is-active");
+  }
+
+  private queueButtonState = debounce(
+    () => {
+      const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+      if (view) this.updateButtonState(view);
+    },
+    60,
+    true
+  );
 
   /* ---------------- clicking a mark ---------------- */
 
@@ -569,6 +610,11 @@ export default class BujoPowerEditor extends Plugin {
 
   private rebuildEditorExtension() {
     this.editorExt.length = 0;
+    this.editorExt.push(
+      EditorView.updateListener.of((u) => {
+        if (u.selectionSet || u.docChanged || u.focusChanged) this.queueButtonState();
+      })
+    );
     const rx = this.signifierRegex();
     if (!rx) return;
     const tips = this.settings.signifierTooltips;
