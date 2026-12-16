@@ -30,14 +30,16 @@ export function buildCss(s: Settings): string {
     const ch = b.char === "" ? " " : b.char;
     if (seen.has(ch)) continue; // first definition wins, like the menu
     seen.add(ch);
-    if (b.icon === NATIVE) continue; // Obsidian's own checkbox, untouched
     const open = ch === " ";
+    const native = b.icon === NATIVE; // Obsidian's own checkbox; only the text look applies
     // checkbox (reading view, live preview, Power Editor's live checkboxes)
     const box = open
       ? `body.bujo-pe input.task-list-item-checkbox:not(:checked)`
       : `body.bujo-pe input.task-list-item-checkbox[data-task=${q(ch)}]`;
-    boxes.push(box);
-    out.push(`${box} { --bujo-c: ${b.color || defaultColor(b)}; --bujo-icon: ${iconMaskUrl(b.icon)}; }`);
+    if (!native) {
+      boxes.push(box);
+      out.push(`${box} { --bujo-c: ${b.color || defaultColor(b)}; --bujo-icon: ${iconMaskUrl(b.icon)}; }`);
+    }
 
     // the text of the line
     const lpLine = open

@@ -78,7 +78,13 @@ export default class BujoPowerEditor extends Plugin {
         if ((b.char === " " || b.char === "") && b.icon === "dot") b.icon = NATIVE;
         if (b.char === "x" && b.icon === "x") b.icon = NATIVE;
       }
-      this.settings.version = 2;
+    }
+    // v3: done tasks are no longer struck through
+    if ((saved.version ?? 1) < 3) {
+      for (const b of this.settings.bullets) if (b.char === "x" && b.text === "faint-strike") b.text = "faint";
+    }
+    if ((saved.version ?? 1) < 3) {
+      this.settings.version = 3;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }

@@ -32,7 +32,7 @@ export const NATIVE = "checkbox";
 
 export const DEFAULT_BULLETS: Bullet[] = [
   { char: " ", name: "Task", icon: "checkbox", color: "", text: "normal" },
-  { char: "x", name: "Done", icon: "checkbox", color: "", text: "faint-strike" },
+  { char: "x", name: "Done", icon: "checkbox", color: "", text: "faint" },
   { char: "/", name: "Partly done", icon: "dot-slash", color: "", text: "normal" },
   { char: ">", name: "Migrated (postponed)", icon: "chevron-right", color: "", text: "faint" },
   { char: "<", name: "Scheduled", icon: "chevron-left", color: "", text: "faint" },
@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
-  version: 2,
+  version: 3,
 };
 
 export function cloneDefaults(): Settings {
