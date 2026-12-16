@@ -37,6 +37,34 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Size of the marks")
+      .setDesc("Scales every drawn BuJo mark. Plain checkboxes and list bullets are not affected.")
+      .addSlider((sl) =>
+        sl
+          .setLimits(0.5, 1.5, 0.05)
+          .setValue(s.markScale)
+          .setDynamicTooltip()
+          .onChange((v) => {
+            s.markScale = v;
+            save();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Where Note sits in the menu")
+      .setDesc("Note makes a plain list item ( - text ).")
+      .addDropdown((d) => {
+        const names = s.bullets.map((b) => b.name || `[${b.char}]`);
+        for (let i = 0; i <= names.length; i++) {
+          d.addOption(String(i), i === 0 ? "First" : `After ${names[i - 1]}`);
+        }
+        d.setValue(String(Math.min(s.notePosition, names.length))).onChange((v) => {
+          s.notePosition = Number(v);
+          save();
+        });
+      });
+
+    new Setting(containerEl)
       .setName("Plain list items as notes")
       .setDesc("Draw ordinary list items ( - text ) with a dash, the BuJo mark for a note, so they stand apart from task dots.")
       .addToggle((t) =>
@@ -70,7 +98,7 @@ export class BujoSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Bullets").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is the open task, [ ]. Bullets with the \"Normal checkbox\" icon keep Obsidian's own checkbox. Commands for new bullets appear after Obsidian restarts.",
+      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is the open task, [ ]. Bullets with the \"Normal checkbox\" icon keep Obsidian's own checkbox. ",
     });
     const iconOptions: Record<string, string> = { [NATIVE]: "Normal checkbox", ...Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label])) };
     s.bullets.forEach((b, i) => {

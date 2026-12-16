@@ -27,7 +27,8 @@ export default class BujoPowerEditor extends Plugin {
   settings!: Settings;
   private styleEl: HTMLStyleElement | null = null;
   private editorExt: Extension[] = [];
-  private barObservers = new Map<HTMLElement, MutationObserver>();
+  private barObservers = new Map<HTMLElement, MutationObserver>(); // view container -> watcher
+  private checklistObservers = new Map<Element, MutationObserver>(); // Checklist button -> watcher
 
   async onload() {
     await this.loadSettings();
@@ -66,9 +67,11 @@ export default class BujoPowerEditor extends Plugin {
 
   onunload() {
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "bujo-notes-dashes", "bujo-sig-tips");
-    for (const mo of this.barObservers.values()) mo.disconnect();
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "bujo-notes-dashes");
+    document.body.style.removeProperty("--bujo-scale");
+    for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
+    this.checklistObservers.clear();
     document.querySelectorAll(".bujo-ped-btn").forEach((b) => b.remove());
   }
 
@@ -76,52 +79,14 @@ export default class BujoPowerEditor extends Plugin {
 
   async loadSettings() {
     const saved = (await this.loadData()) ?? {};
-    this.settings = Object.assign(cloneDefaults(), saved);
-    // v1 drew [ ] and [x] as BuJo marks; they are normal checkboxes now
-    if ((saved.version ?? 1) < 2) {
-      for (const b of this.settings.bullets) {
-        if ((b.char === " " || b.char === "") && b.icon === "dot") b.icon = NATIVE;
-        if (b.char === "x" && b.icon === "x") b.icon = NATIVE;
-      }
-    }
-    // v3: done tasks are no longer struck through
-    if ((saved.version ?? 1) < 3) {
-      for (const b of this.settings.bullets) if (b.char === "x" && b.text === "faint-strike") b.text = "faint";
-    }
-    // v7: the [.] / [X] experiment is gone; Task and Done are [ ] and [x] again
-    if ((saved.version ?? 1) < 7) {
-      const list = this.settings.bullets.filter((b) => b.char !== "." && b.char !== "X");
-      for (const b of list) {
-        delete (b as Bullet & { clickTo?: string }).clickTo;
-        if (b.char === " " && (b.name === "Checkbox" || b.name === "")) b.name = "Task";
-        if (b.char === "x" && b.name === "Checkbox ticked") b.name = "Done";
-      }
-      const plain = list.filter((b) => b.char === " " || b.char === "x");
-      this.settings.bullets = [...plain, ...list.filter((b) => !(b.char === " " || b.char === "x"))];
-    }
-    // v8: dropped is drawn as a dash
-    if ((saved.version ?? 1) < 8) {
-      for (const b of this.settings.bullets) if (b.char === "-" && b.icon === "dot") b.icon = "dash";
-    }
-    // v9: Question, Important and Urgent are no longer bullet types
-    if ((saved.version ?? 1) < 9) {
-      this.settings.bullets = this.settings.bullets.filter((b) => !["?", "*", "f"].includes(b.char));
-    }
-    // v10: Akshay's order (Task, Event, [Note], Migrated, Scheduled, Partly done, Done, Dropped)
-    if ((saved.version ?? 1) < 10) {
-      const order = [" ", "o", ">", "<", "/", "x", "-"];
-      const rank = (c: string) => {
-        const i = order.indexOf(c === "" ? " " : c);
-        return i < 0 ? order.length : i;
-      };
-      this.settings.bullets = this.settings.bullets
-        .map((b, i) => ({ b, i }))
-        .sort((p, q) => rank(p.b.char) - rank(q.b.char) || p.i - q.i)
-        .map(({ b }) => b);
-      for (const b of this.settings.bullets) if (b.char === ">" && b.name === "Migrated (postponed)") b.name = "Migrated";
-      this.settings.version = 10;
-      if (Object.keys(saved).length) await this.saveData(this.settings);
-    }
+    const d = cloneDefaults();
+    this.settings = Object.assign(d, saved);
+    // fill fields a hand-edited or older data.json may lack
+    const bulletBase: Bullet = { char: " ", name: "", icon: "dot", color: "", text: "normal" };
+    this.settings.bullets = (this.settings.bullets ?? []).map((b: Partial<Bullet>) => ({ ...bulletBase, ...b }));
+    this.settings.signifiers = (this.settings.signifiers ?? []).map((g: Partial<Signifier>) => ({ symbol: "", name: "", color: "", ...g }));
+    if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
+    if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
   }
 
   private refreshSoon = debounce(() => this.refresh(), 300, true);
@@ -137,6 +102,7 @@ export default class BujoPowerEditor extends Plugin {
     this.rebuildEditorExtension();
     this.app.workspace.updateOptions();
     this.rerenderReadingViews();
+    this.registerCommands();
     if (this.settings.toolbarButton) this.scanToolbars();
     else document.querySelectorAll(".bujo-ped-btn").forEach((b) => b.remove());
   }
@@ -147,6 +113,7 @@ export default class BujoPowerEditor extends Plugin {
     document.body.toggleClass("bujo-style-classic", s.style === "classic");
     document.body.toggleClass("bujo-style-box", s.style === "box");
     document.body.toggleClass("bujo-notes-dashes", s.notesAsDashes);
+    document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });
     }
@@ -241,7 +208,7 @@ export default class BujoPowerEditor extends Plugin {
   /* ---------------- the menu ---------------- */
 
   private addBulletItems(menu: Menu, current: { isList: boolean; isTask: boolean; char: string | null } | null, pick: (char: string | null) => void, withNote: boolean) {
-    const NOTE_POSITION = 2; // Note sits third, after Task and Event
+    const NOTE_POSITION = this.settings.notePosition; // index among the bullets; default third
     const addNote = () =>
       menu.addItem((i) =>
         i
@@ -305,24 +272,34 @@ export default class BujoPowerEditor extends Plugin {
     return { x: window.innerWidth / 2, y: window.innerHeight / 3 };
   }
 
+  private commandIds: string[] = [];
+
+  /** (Re)register the commands; bullets and signifiers can change in settings. */
   private registerCommands() {
-    this.addCommand({
+    // removeCommand arrived in Obsidian 1.7; before it, re-adding an id replaces it anyway
+    for (const id of this.commandIds) (this as { removeCommand?: (id: string) => void }).removeCommand?.(id);
+    this.commandIds = [];
+    const add: typeof this.addCommand = (cmd) => {
+      this.commandIds.push(cmd.id);
+      return this.addCommand(cmd);
+    };
+    add({
       id: "open-menu",
       name: "Open bullets & signifiers menu",
       icon: "bujo-logo",
       editorCallback: (editor) => this.openMenu(editor, this.cursorPoint(editor)),
     });
-    for (const b of this.settings.bullets) {
+    for (const b of this.bullets()) {
       const c = b.char === "" ? " " : b.char;
       const id = c === " " ? "space" : c.charCodeAt(0).toString(16);
-      this.addCommand({
+      add({
         id: `set-bullet-${id}`,
         name: `Set bullet: ${b.name} [${c}]`,
         icon: this.menuIcon(b),
         editorCallback: (editor) => this.setBullet(editor, c),
       });
     }
-    this.addCommand({
+    add({
       id: "set-bullet-note",
       name: "Set bullet: Note (plain list item)",
       icon: "bujo-dot",
@@ -331,7 +308,7 @@ export default class BujoPowerEditor extends Plugin {
     this.settings.signifiers.forEach((g) => {
       if (!g.symbol) return;
       const id = Array.from(g.symbol).map((ch) => ch.codePointAt(0)!.toString(16)).join("-");
-      this.addCommand({
+      add({
         id: `toggle-signifier-${id}`,
         name: `Toggle signifier: ${g.name} ${g.symbol}`,
         editorCallback: (editor) => this.toggleSignifier(editor, g.symbol),
@@ -345,10 +322,12 @@ export default class BujoPowerEditor extends Plugin {
    *  markdown view's container. Watch those containers (children only, not
    *  the editor inside) and add our button whenever a toolbar appears. */
   scanToolbars() {
-    for (const [el, mo] of this.barObservers) {
-      if (!el.isConnected) {
-        mo.disconnect();
-        this.barObservers.delete(el);
+    for (const map of [this.barObservers, this.checklistObservers] as Map<Element, MutationObserver>[]) {
+      for (const [el, mo] of map) {
+        if (!el.isConnected) {
+          mo.disconnect();
+          map.delete(el);
+        }
       }
     }
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
@@ -388,7 +367,8 @@ export default class BujoPowerEditor extends Plugin {
         if (anchor.classList.contains("is-active") && this.onBujoLine(view)) anchor.classList.remove("is-active");
       });
       mo.observe(anchor, { attributes: true, attributeFilter: ["class"] });
-      this.register(() => mo.disconnect());
+      this.checklistObservers.get(anchor)?.disconnect();
+      this.checklistObservers.set(anchor, mo);
     } else bar.appendChild(btn);
     this.updateButtonState(view);
   }
@@ -489,7 +469,16 @@ export default class BujoPowerEditor extends Plugin {
     }
   }
 
+  private sigRx: { re: RegExp; names: Map<string, string> } | null | undefined;
+
+  /** Built once per settings change; reset in rebuildEditorExtension. */
   private signifierRegex(): { re: RegExp; names: Map<string, string> } | null {
+    if (this.sigRx !== undefined) return this.sigRx;
+    this.sigRx = this.buildSignifierRegex();
+    return this.sigRx;
+  }
+
+  private buildSignifierRegex(): { re: RegExp; names: Map<string, string> } | null {
     const sigs = this.signifiers().slice().sort((a, b) => b.symbol.length - a.symbol.length);
     if (!sigs.length) return null;
     const names = new Map(sigs.map((g) => [g.symbol, g.name]));
@@ -513,7 +502,6 @@ export default class BujoPowerEditor extends Plugin {
         const s = node.data;
         rx.re.lastIndex = 0;
         if (!rx.re.test(s)) continue;
-        rx.re.lastIndex = 0;
         const frag = document.createDocumentFragment();
         let last = 0;
         for (const m of s.matchAll(rx.re)) {
@@ -535,6 +523,7 @@ export default class BujoPowerEditor extends Plugin {
 
   private rebuildEditorExtension() {
     this.editorExt.length = 0;
+    this.sigRx = undefined;
     this.editorExt.push(
       EditorView.updateListener.of((u) => {
         if (u.selectionSet || u.docChanged || u.focusChanged) this.queueButtonState();
@@ -561,7 +550,6 @@ export default class BujoPowerEditor extends Plugin {
         while (pos <= to) {
           const line = view.state.doc.lineAt(pos);
           if (LIST_LINE.test(line.text)) {
-            rx.re.lastIndex = 0;
             for (const m of line.text.matchAll(rx.re)) {
               const start = line.from + (m.index ?? 0);
               b.add(start, start + m[0].length, markFor(m[0]));

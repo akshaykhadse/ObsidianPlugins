@@ -24,6 +24,8 @@ export interface Settings {
   toolbarButton: boolean;
   checkboxMenu: boolean;
   oldPluginHandled: boolean;
+  markScale: number; // size of the drawn marks, 1 = default
+  notePosition: number; // where Note sits among the bullets in the menu (0 = first)
   version: number;
 }
 
@@ -61,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
+  markScale: 1,
+  notePosition: 2,
   version: 10,
 };
 

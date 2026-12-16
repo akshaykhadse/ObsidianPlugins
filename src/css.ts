@@ -78,8 +78,8 @@ export function buildCss(s: Settings): string {
 }`);
     const classic = boxes.map((b) => b.replace("body.bujo-pe", "body.bujo-pe.bujo-style-classic")).join(",\n");
     const boxed = boxes.map((b) => b.replace("body.bujo-pe", "body.bujo-pe.bujo-style-box")).join(",\n");
-    out.push(`${classic} { border-color: transparent !important; --bujo-mask-size: 115%; }`);
-    out.push(`${boxed} { border-color: var(--checkbox-border-color) !important; --bujo-mask-size: 80%; }`);
+    out.push(`${classic} { border-color: transparent !important; --bujo-mask-size: calc(115% * var(--bujo-scale, 1)); }`);
+    out.push(`${boxed} { border-color: var(--checkbox-border-color) !important; --bujo-mask-size: calc(80% * var(--bujo-scale, 1)); }`);
     // an open task in box style is just the empty box
     if (boxes.some((b) => b.includes(":not(:checked)"))) out.push(`body.bujo-pe.bujo-style-box input.task-list-item-checkbox:not(:checked)::after { display: none !important; }`);
   }
