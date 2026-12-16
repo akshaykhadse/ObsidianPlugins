@@ -106,7 +106,20 @@ export default class BujoPowerEditor extends Plugin {
     // v9: Question, Important and Urgent are no longer bullet types
     if ((saved.version ?? 1) < 9) {
       this.settings.bullets = this.settings.bullets.filter((b) => !["?", "*", "f"].includes(b.char));
-      this.settings.version = 9;
+    }
+    // v10: Akshay's order (Task, Event, [Note], Migrated, Scheduled, Partly done, Done, Dropped)
+    if ((saved.version ?? 1) < 10) {
+      const order = [" ", "o", ">", "<", "/", "x", "-"];
+      const rank = (c: string) => {
+        const i = order.indexOf(c === "" ? " " : c);
+        return i < 0 ? order.length : i;
+      };
+      this.settings.bullets = this.settings.bullets
+        .map((b, i) => ({ b, i }))
+        .sort((p, q) => rank(p.b.char) - rank(q.b.char) || p.i - q.i)
+        .map(({ b }) => b);
+      for (const b of this.settings.bullets) if (b.char === ">" && b.name === "Migrated (postponed)") b.name = "Migrated";
+      this.settings.version = 10;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }
@@ -228,7 +241,7 @@ export default class BujoPowerEditor extends Plugin {
   /* ---------------- the menu ---------------- */
 
   private addBulletItems(menu: Menu, current: { isList: boolean; isTask: boolean; char: string | null } | null, pick: (char: string | null) => void, withNote: boolean) {
-    const NOTE_POSITION = 2; // Note sits third, after Task and Done
+    const NOTE_POSITION = 2; // Note sits third, after Task and Event
     const addNote = () =>
       menu.addItem((i) =>
         i
