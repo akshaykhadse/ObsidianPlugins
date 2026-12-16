@@ -1,4 +1,5 @@
 import { iconMaskUrl } from "./icons";
+import { NATIVE } from "./settings";
 import type { Bullet, Settings, TextLook } from "./settings";
 
 /* The stylesheet that depends on settings (which characters, icons and
@@ -29,6 +30,7 @@ export function buildCss(s: Settings): string {
     const ch = b.char === "" ? " " : b.char;
     if (seen.has(ch)) continue; // first definition wins, like the menu
     seen.add(ch);
+    if (b.icon === NATIVE) continue; // Obsidian's own checkbox, untouched
     const open = ch === " ";
     // checkbox (reading view, live preview, Power Editor's live checkboxes)
     const box = open
@@ -77,7 +79,7 @@ export function buildCss(s: Settings): string {
     out.push(`${classic} { border-color: transparent !important; --bujo-mask-size: 115%; }`);
     out.push(`${boxed} { border-color: var(--checkbox-border-color) !important; --bujo-mask-size: 80%; }`);
     // an open task in box style is just the empty box
-    out.push(`body.bujo-pe.bujo-style-box input.task-list-item-checkbox:not(:checked)::after { display: none !important; }`);
+    if (boxes.some((b) => b.includes(":not(:checked)"))) out.push(`body.bujo-pe.bujo-style-box input.task-list-item-checkbox:not(:checked)::after { display: none !important; }`);
   }
 
   for (const g of s.signifiers) {

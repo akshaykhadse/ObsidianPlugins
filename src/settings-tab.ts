@@ -1,7 +1,7 @@
 import { App, ButtonComponent, PluginSettingTab, Setting } from "obsidian";
 import type BujoPowerEditor from "./main";
 import { ICONS } from "./icons";
-import { cloneDefaults, TextLook } from "./settings";
+import { cloneDefaults, NATIVE, TextLook } from "./settings";
 
 const TEXT_LOOKS: Record<TextLook, string> = {
   normal: "Normal text",
@@ -25,7 +25,7 @@ export class BujoSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Bullet look")
-      .setDesc("Classic draws the BuJo mark on its own (• × > < ○). Boxed keeps the checkbox and draws the mark inside it.")
+      .setDesc("Classic draws the BuJo mark on its own (> < ○ ★). Boxed keeps the checkbox and draws the mark inside it.")
       .addDropdown((d) =>
         d
           .addOptions({ classic: "Classic BuJo marks", box: "Marks inside checkboxes" })
@@ -70,9 +70,9 @@ export class BujoSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Bullets").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "Each bullet is a task character, as in - [>] text. The first row with an empty character is the open task. Commands for new bullets appear after Obsidian restarts.",
+      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is the open task. Pick \"Normal checkbox\" as the icon to leave a bullet looking like a plain Obsidian checkbox. Commands for new bullets appear after Obsidian restarts.",
     });
-    const iconOptions = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label]));
+    const iconOptions: Record<string, string> = { [NATIVE]: "Normal checkbox", ...Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label])) };
     s.bullets.forEach((b, i) => {
       const row = new Setting(containerEl).setClass("bujo-row");
       row.infoEl.remove();
@@ -98,7 +98,7 @@ export class BujoSettingTab extends PluginSettingTab {
       row.addDropdown((d) =>
         d
           .addOptions(iconOptions)
-          .setValue(ICONS[b.icon] ? b.icon : "dot")
+          .setValue(b.icon === NATIVE || ICONS[b.icon] ? b.icon : "dot")
           .onChange((v) => {
             b.icon = v;
             save();

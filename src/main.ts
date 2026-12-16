@@ -15,7 +15,7 @@ import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@
 import { buildCss } from "./css";
 import { ICONS, iconForAddIcon } from "./icons";
 import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
-import { Bullet, cloneDefaults, Settings, Signifier } from "./settings";
+import { Bullet, cloneDefaults, NATIVE, Settings, Signifier } from "./settings";
 import { BujoSettingTab } from "./settings-tab";
 
 const OLD_PLUGIN_ID = "bujo-bullets";
@@ -72,6 +72,15 @@ export default class BujoPowerEditor extends Plugin {
   async loadSettings() {
     const saved = (await this.loadData()) ?? {};
     this.settings = Object.assign(cloneDefaults(), saved);
+    // v1 drew [ ] and [x] as BuJo marks; they are normal checkboxes now
+    if ((saved.version ?? 1) < 2) {
+      for (const b of this.settings.bullets) {
+        if ((b.char === " " || b.char === "") && b.icon === "dot") b.icon = NATIVE;
+        if (b.char === "x" && b.icon === "x") b.icon = NATIVE;
+      }
+      this.settings.version = 2;
+      if (Object.keys(saved).length) await this.saveData(this.settings);
+    }
   }
 
   private refreshSoon = debounce(() => this.refresh(), 300, true);
@@ -118,6 +127,11 @@ export default class BujoPowerEditor extends Plugin {
       seen.add(c);
       return true;
     });
+  }
+
+  menuIcon(b: Bullet): string {
+    if (b.icon === NATIVE) return b.char === " " || b.char === "" ? "square" : "square-check";
+    return `bujo-${ICONS[b.icon] ? b.icon : "dot"}`;
   }
 
   signifiers(): Signifier[] {
@@ -191,7 +205,7 @@ export default class BujoPowerEditor extends Plugin {
       menu.addItem((i) =>
         i
           .setTitle(b.name)
-          .setIcon(`bujo-${ICONS[b.icon] ? b.icon : "dot"}`)
+          .setIcon(this.menuIcon(b))
           .setChecked(!!current?.isTask && current.char === c)
           .setSection("bujo-bullets")
           .onClick(() => pick(c))
@@ -259,7 +273,7 @@ export default class BujoPowerEditor extends Plugin {
       this.addCommand({
         id: `set-bullet-${id}`,
         name: `Set bullet: ${b.name} [${c}]`,
-        icon: `bujo-${b.icon}`,
+        icon: this.menuIcon(b),
         editorCallback: (editor) => this.setBullet(editor, c),
       });
     }

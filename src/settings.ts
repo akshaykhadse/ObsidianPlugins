@@ -24,11 +24,15 @@ export interface Settings {
   toolbarButton: boolean;
   checkboxMenu: boolean;
   oldPluginHandled: boolean;
+  version: number;
 }
 
+/** "checkbox" is not a drawn mark: the bullet keeps Obsidian's own checkbox and look. */
+export const NATIVE = "checkbox";
+
 export const DEFAULT_BULLETS: Bullet[] = [
-  { char: " ", name: "Task", icon: "dot", color: "", text: "normal" },
-  { char: "x", name: "Done", icon: "x", color: "", text: "faint-strike" },
+  { char: " ", name: "Task", icon: "checkbox", color: "", text: "normal" },
+  { char: "x", name: "Done", icon: "checkbox", color: "", text: "faint-strike" },
   { char: "/", name: "Partly done", icon: "dot-slash", color: "", text: "normal" },
   { char: ">", name: "Migrated (postponed)", icon: "chevron-right", color: "", text: "faint" },
   { char: "<", name: "Scheduled", icon: "chevron-left", color: "", text: "faint" },
@@ -59,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
+  version: 2,
 };
 
 export function cloneDefaults(): Settings {

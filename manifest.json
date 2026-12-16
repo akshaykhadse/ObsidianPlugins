@@ -1,7 +1,7 @@
 {
   "id": "bujo-power-editor",
   "name": "BuJo for Power Editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.5.0",
   "description": "Bullet journal bullets and signifiers: draws them in notes and adds a BuJo menu to Power Editor's toolbar. Replaces BuJo Bullets.",
   "author": "Akshay Khadse",
