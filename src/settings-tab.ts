@@ -1,0 +1,261 @@
+import { App, ButtonComponent, PluginSettingTab, Setting } from "obsidian";
+import type BujoPowerEditor from "./main";
+import { ICONS } from "./icons";
+import { cloneDefaults, TextLook } from "./settings";
+
+const TEXT_LOOKS: Record<TextLook, string> = {
+  normal: "Normal text",
+  faint: "Faded",
+  strike: "Struck through",
+  "faint-strike": "Faded and struck through",
+};
+
+export class BujoSettingTab extends PluginSettingTab {
+  constructor(app: App, private plugin: BujoPowerEditor) {
+    super(app, plugin);
+  }
+
+  display() {
+    const { containerEl } = this;
+    const p = this.plugin;
+    const s = p.settings;
+    const save = () => void p.saveSettings();
+    containerEl.empty();
+    containerEl.addClass("bujo-settings");
+
+    new Setting(containerEl)
+      .setName("Bullet look")
+      .setDesc("Classic draws the BuJo mark on its own (• × > < ○). Boxed keeps the checkbox and draws the mark inside it.")
+      .addDropdown((d) =>
+        d
+          .addOptions({ classic: "Classic BuJo marks", box: "Marks inside checkboxes" })
+          .setValue(s.style)
+          .onChange((v) => {
+            s.style = v as "classic" | "box";
+            save();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Plain list items as notes")
+      .setDesc("Draw ordinary list items ( - text ) with a dash, the BuJo mark for a note, so they stand apart from task dots.")
+      .addToggle((t) =>
+        t.setValue(s.notesAsDashes).onChange((v) => {
+          s.notesAsDashes = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Button in Power Editor's toolbar")
+      .setDesc("Adds a BuJo button next to Power Editor's checklist button. It opens the bullets and signifiers menu.")
+      .addToggle((t) =>
+        t.setValue(s.toolbarButton).onChange((v) => {
+          s.toolbarButton = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Right-click a checkbox to change its bullet")
+      .setDesc("Works in reading view and while editing.")
+      .addToggle((t) =>
+        t.setValue(s.checkboxMenu).onChange((v) => {
+          s.checkboxMenu = v;
+          save();
+        })
+      );
+
+    /* ---------- bullets ---------- */
+    new Setting(containerEl).setName("Bullets").setHeading();
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "Each bullet is a task character, as in - [>] text. The first row with an empty character is the open task. Commands for new bullets appear after Obsidian restarts.",
+    });
+    const iconOptions = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label]));
+    s.bullets.forEach((b, i) => {
+      const row = new Setting(containerEl).setClass("bujo-row");
+      row.infoEl.remove();
+      row.addText((t) => {
+        t.setPlaceholder("char").setValue(b.char === " " ? "" : b.char);
+        t.inputEl.addClass("bujo-char");
+        t.inputEl.maxLength = 1;
+        t.inputEl.setAttr("aria-label", "Character between the brackets (empty = open task)");
+        t.onChange((v) => {
+          b.char = v === "" ? " " : v;
+          save();
+        });
+      });
+      row.addText((t) =>
+        t
+          .setPlaceholder("Name")
+          .setValue(b.name)
+          .onChange((v) => {
+            b.name = v;
+            save();
+          })
+      );
+      row.addDropdown((d) =>
+        d
+          .addOptions(iconOptions)
+          .setValue(ICONS[b.icon] ? b.icon : "dot")
+          .onChange((v) => {
+            b.icon = v;
+            save();
+          })
+      );
+      row.addDropdown((d) =>
+        d
+          .addOptions(TEXT_LOOKS)
+          .setValue(b.text)
+          .onChange((v) => {
+            b.text = v as TextLook;
+            save();
+          })
+      );
+      this.colorControl(row, b.color, (v) => {
+        b.color = v;
+        save();
+      });
+      this.rowButtons(row, s.bullets, i);
+    });
+    new Setting(containerEl).addButton((btn) =>
+      btn.setButtonText("Add bullet").onClick(() => {
+        s.bullets.push({ char: "", name: "", icon: "dot", color: "", text: "normal" });
+        save();
+        this.display();
+      })
+    );
+
+    /* ---------- signifiers ---------- */
+    new Setting(containerEl).setName("Signifiers").setHeading();
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "Signifiers are symbols that add context to a bullet, such as ⭐ for priority. Any text or emoji works. Hover one in a note to see its name.",
+    });
+    new Setting(containerEl)
+      .setName("Where the menu puts a signifier")
+      .addDropdown((d) =>
+        d
+          .addOptions({ start: "Before the text", end: "After the text" })
+          .setValue(s.signifierPosition)
+          .onChange((v) => {
+            s.signifierPosition = v as "start" | "end";
+            save();
+          })
+      );
+    new Setting(containerEl)
+      .setName("Show a signifier's name on hover")
+      .addToggle((t) =>
+        t.setValue(s.signifierTooltips).onChange((v) => {
+          s.signifierTooltips = v;
+          save();
+        })
+      );
+    s.signifiers.forEach((g, i) => {
+      const row = new Setting(containerEl).setClass("bujo-row");
+      row.infoEl.remove();
+      row.addText((t) => {
+        t.setPlaceholder("⭐").setValue(g.symbol);
+        t.inputEl.addClass("bujo-char");
+        t.onChange((v) => {
+          g.symbol = v.trim();
+          save();
+        });
+      });
+      row.addText((t) =>
+        t
+          .setPlaceholder("Name")
+          .setValue(g.name)
+          .onChange((v) => {
+            g.name = v;
+            save();
+          })
+      );
+      this.colorControl(row, g.color, (v) => {
+        g.color = v;
+        save();
+      });
+      this.rowButtons(row, s.signifiers, i);
+    });
+    new Setting(containerEl).addButton((btn) =>
+      btn.setButtonText("Add signifier").onClick(() => {
+        s.signifiers.push({ symbol: "", name: "", color: "" });
+        save();
+        this.display();
+      })
+    );
+
+    /* ---------- reset ---------- */
+    new Setting(containerEl).setName("Reset").setHeading();
+    let armed = false;
+    new Setting(containerEl)
+      .setName("Reset to defaults")
+      .setDesc("Puts back the default bullets, signifiers and options.")
+      .addButton((btn: ButtonComponent) =>
+        btn.setButtonText("Reset").onClick(() => {
+          if (!armed) {
+            armed = true;
+            btn.setButtonText("Click again to reset").setWarning();
+            window.setTimeout(() => {
+              armed = false;
+              btn.setButtonText("Reset");
+              btn.buttonEl.removeClass("mod-warning");
+            }, 4000);
+            return;
+          }
+          const keep = p.settings.oldPluginHandled;
+          p.settings = cloneDefaults();
+          p.settings.oldPluginHandled = keep;
+          save();
+          this.display();
+        })
+      );
+  }
+
+  /** Colour picker plus a button that clears back to the theme's colour. */
+  private colorControl(row: Setting, value: string, set: (v: string) => void) {
+    row.addColorPicker((c) => {
+      c.setValue(value || "#888888");
+      c.onChange((v) => {
+        set(v);
+        row.controlEl.removeClass("bujo-no-color");
+      });
+    });
+    if (!value) row.controlEl.addClass("bujo-no-color");
+    row.addExtraButton((b) =>
+      b
+        .setIcon("rotate-ccw")
+        .setTooltip("Use the theme's colour")
+        .onClick(() => {
+          set("");
+          this.display();
+        })
+    );
+  }
+
+  private rowButtons<T>(row: Setting, list: T[], i: number) {
+    row.addExtraButton((b) =>
+      b
+        .setIcon("arrow-up")
+        .setTooltip("Move up")
+        .setDisabled(i === 0)
+        .onClick(() => {
+          if (i === 0) return;
+          [list[i - 1], list[i]] = [list[i], list[i - 1]];
+          void this.plugin.saveSettings();
+          this.display();
+        })
+    );
+    row.addExtraButton((b) =>
+      b
+        .setIcon("x")
+        .setTooltip("Remove")
+        .onClick(() => {
+          list.splice(i, 1);
+          void this.plugin.saveSettings();
+          this.display();
+        })
+    );
+  }
+}
