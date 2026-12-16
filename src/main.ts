@@ -102,7 +102,11 @@ export default class BujoPowerEditor extends Plugin {
     // v8: dropped is drawn as a dash
     if ((saved.version ?? 1) < 8) {
       for (const b of this.settings.bullets) if (b.char === "-" && b.icon === "dot") b.icon = "dash";
-      this.settings.version = 8;
+    }
+    // v9: Question, Important and Urgent are no longer bullet types
+    if ((saved.version ?? 1) < 9) {
+      this.settings.bullets = this.settings.bullets.filter((b) => !["?", "*", "f"].includes(b.char));
+      this.settings.version = 9;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }
