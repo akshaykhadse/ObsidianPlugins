@@ -32,7 +32,7 @@ export interface Settings {
 export const NATIVE = "checkbox";
 
 export const DEFAULT_BULLETS: Bullet[] = [
-  { char: ".", name: "Task", icon: "dot", color: "", text: "normal", clickTo: "X" },
+  { char: ".", name: "Task", icon: "small-dot", color: "", text: "normal", clickTo: "X" },
   { char: "X", name: "Done", icon: "x", color: "", text: "faint", clickTo: "." },
   { char: " ", name: "Checkbox", icon: "checkbox", color: "", text: "normal" },
   { char: "x", name: "Checkbox ticked", icon: "checkbox", color: "", text: "faint" },
@@ -66,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
-  version: 5,
+  version: 6,
 };
 
 export function cloneDefaults(): Settings {

@@ -133,8 +133,12 @@ export default class BujoPowerEditor extends Plugin {
       const rest = list.filter((b) => !(b.char === "." || b.char === "X"));
       this.settings.bullets = [...bujo, ...rest];
     }
-    if ((saved.version ?? 1) < 5) {
-      this.settings.version = 5;
+    // v6: only the BuJo task dot is smaller
+    if ((saved.version ?? 1) < 6) {
+      for (const b of this.settings.bullets) if (b.char === "." && b.icon === "dot") b.icon = "small-dot";
+    }
+    if ((saved.version ?? 1) < 6) {
+      this.settings.version = 6;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }

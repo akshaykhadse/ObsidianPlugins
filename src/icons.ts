@@ -11,7 +11,8 @@ const S = (d: string, w = 2.6) =>
   `<path d="${d}" fill="none" stroke="C" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export const ICONS: Record<string, IconDef> = {
-  dot: { label: "Dot •", body: `<circle cx="12" cy="12" r="3" fill="C"/>` },
+  dot: { label: "Dot •", body: `<circle cx="12" cy="12" r="4.2" fill="C"/>` },
+  "small-dot": { label: "Small dot ·", body: `<circle cx="12" cy="12" r="3" fill="C"/>` },
   x: { label: "Cross ×", body: S("M7 7l10 10M17 7L7 17", 2.8) },
   check: { label: "Check ✓", body: S("M5.5 12.5l4.2 4.2L18.5 7.5", 2.8) },
   "chevron-right": { label: "Migrated >", body: S("M9 5.5l6.5 6.5L9 18.5", 2.8) },
@@ -19,7 +20,7 @@ export const ICONS: Record<string, IconDef> = {
   circle: { label: "Circle ○", body: `<circle cx="12" cy="12" r="5.6" fill="none" stroke="C" stroke-width="2.4"/>` },
   "dot-slash": {
     label: "Half done ⊘",
-    body: `<circle cx="12" cy="12" r="2.6" fill="C"/>` + S("M17 5.5L7 18.5", 2),
+    body: `<circle cx="12" cy="12" r="3.4" fill="C"/>` + S("M17.5 5L6.5 19", 2.2),
   },
   dash: { label: "Dash –", body: S("M6.5 12h11", 2.8) },
   star: {
