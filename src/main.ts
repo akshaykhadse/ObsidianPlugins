@@ -228,7 +228,19 @@ export default class BujoPowerEditor extends Plugin {
   /* ---------------- the menu ---------------- */
 
   private addBulletItems(menu: Menu, current: { isList: boolean; isTask: boolean; char: string | null } | null, pick: (char: string | null) => void, withNote: boolean) {
-    for (const b of this.bullets()) {
+    const NOTE_POSITION = 2; // Note sits third, after Task and Done
+    const addNote = () =>
+      menu.addItem((i) =>
+        i
+          .setTitle("Note")
+          .setIcon("bujo-dot")
+          .setChecked(!!current && current.isList && !current.isTask)
+          .setSection("bujo-bullets")
+          .onClick(() => pick(null))
+      );
+    const bullets = this.bullets();
+    bullets.forEach((b, n) => {
+      if (withNote && n === NOTE_POSITION) addNote();
       const c = b.char === "" ? " " : b.char;
       menu.addItem((i) =>
         i
@@ -238,18 +250,10 @@ export default class BujoPowerEditor extends Plugin {
           .setSection("bujo-bullets")
           .onClick(() => pick(c))
       );
-    }
-    if (withNote) {
-      menu.addItem((i) =>
-        i
-          .setTitle("Note")
-          .setIcon("bujo-dash")
-          .setChecked(!!current && current.isList && !current.isTask)
-          .setSection("bujo-bullets")
-          .onClick(() => pick(null))
-      );
-    }
+    });
+    if (withNote && bullets.length <= NOTE_POSITION) addNote();
   }
+
 
   openMenu(editor: Editor, at: { x: number; y: number }) {
     const menu = new Menu();
@@ -308,7 +312,7 @@ export default class BujoPowerEditor extends Plugin {
     this.addCommand({
       id: "set-bullet-note",
       name: "Set bullet: Note (plain list item)",
-      icon: "bujo-dash",
+      icon: "bujo-dot",
       editorCallback: (editor) => this.setBullet(editor, null),
     });
     this.settings.signifiers.forEach((g) => {
