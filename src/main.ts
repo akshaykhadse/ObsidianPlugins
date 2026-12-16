@@ -98,7 +98,11 @@ export default class BujoPowerEditor extends Plugin {
       }
       const plain = list.filter((b) => b.char === " " || b.char === "x");
       this.settings.bullets = [...plain, ...list.filter((b) => !(b.char === " " || b.char === "x"))];
-      this.settings.version = 7;
+    }
+    // v8: dropped is drawn as a dash
+    if ((saved.version ?? 1) < 8) {
+      for (const b of this.settings.bullets) if (b.char === "-" && b.icon === "dot") b.icon = "dash";
+      this.settings.version = 8;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }

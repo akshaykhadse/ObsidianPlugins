@@ -37,7 +37,7 @@ export const DEFAULT_BULLETS: Bullet[] = [
   { char: ">", name: "Migrated (postponed)", icon: "chevron-right", color: "", text: "faint" },
   { char: "<", name: "Scheduled", icon: "chevron-left", color: "", text: "faint" },
   { char: "o", name: "Event", icon: "circle", color: "", text: "normal" },
-  { char: "-", name: "Dropped", icon: "dot", color: "", text: "faint-strike" },
+  { char: "-", name: "Dropped", icon: "dash", color: "", text: "faint-strike" },
   { char: "?", name: "Question", icon: "question", color: "", text: "normal" },
   { char: "*", name: "Important", icon: "star", color: "#e0a100", text: "normal" },
   { char: "f", name: "Urgent", icon: "flame", color: "#e5484d", text: "normal" },
@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
-  version: 7,
+  version: 8,
 };
 
 export function cloneDefaults(): Settings {
