@@ -20,7 +20,6 @@ export interface Settings {
   signifiers: Signifier[];
   signifierPosition: "start" | "end";
   signifierTooltips: boolean;
-  notesAsDashes: boolean;
   toolbarButton: boolean;
   checkboxMenu: boolean;
   oldPluginHandled: boolean;
@@ -59,7 +58,6 @@ export const DEFAULT_SETTINGS: Settings = {
   signifiers: DEFAULT_SIGNIFIERS,
   signifierPosition: "start",
   signifierTooltips: true,
-  notesAsDashes: false,
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,

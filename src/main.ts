@@ -67,7 +67,7 @@ export default class BujoPowerEditor extends Plugin {
 
   onunload() {
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "bujo-notes-dashes");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -112,7 +112,6 @@ export default class BujoPowerEditor extends Plugin {
     document.body.addClass("bujo-pe");
     document.body.toggleClass("bujo-style-classic", s.style === "classic");
     document.body.toggleClass("bujo-style-box", s.style === "box");
-    document.body.toggleClass("bujo-notes-dashes", s.notesAsDashes);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });

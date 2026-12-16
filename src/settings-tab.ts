@@ -65,16 +65,6 @@ export class BujoSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Plain list items as notes")
-      .setDesc("Draw ordinary list items ( - text ) with a dash, the BuJo mark for a note, so they stand apart from task dots.")
-      .addToggle((t) =>
-        t.setValue(s.notesAsDashes).onChange((v) => {
-          s.notesAsDashes = v;
-          save();
-        })
-      );
-
-    new Setting(containerEl)
       .setName("Button in Power Editor's toolbar")
       .setDesc("Adds a BuJo button next to Power Editor's checklist button. It opens the bullets and signifiers menu.")
       .addToggle((t) =>
