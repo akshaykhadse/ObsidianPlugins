@@ -6,6 +6,7 @@ export interface Bullet {
   icon: string;
   color: string; // "" = theme default
   text: TextLook;
+  clickTo?: string; // clicking the mark switches the bullet to this character
 }
 
 export interface Signifier {
@@ -33,6 +34,8 @@ export const NATIVE = "checkbox";
 export const DEFAULT_BULLETS: Bullet[] = [
   { char: " ", name: "Task", icon: "checkbox", color: "", text: "normal" },
   { char: "x", name: "Done", icon: "checkbox", color: "", text: "faint" },
+  { char: ".", name: "BuJo task", icon: "dot", color: "", text: "normal", clickTo: "X" },
+  { char: "X", name: "BuJo done", icon: "x", color: "", text: "faint", clickTo: "." },
   { char: "/", name: "Partly done", icon: "dot-slash", color: "", text: "normal" },
   { char: ">", name: "Migrated (postponed)", icon: "chevron-right", color: "", text: "faint" },
   { char: "<", name: "Scheduled", icon: "chevron-left", color: "", text: "faint" },
@@ -63,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarButton: true,
   checkboxMenu: true,
   oldPluginHandled: false,
-  version: 3,
+  version: 4,
 };
 
 export function cloneDefaults(): Settings {

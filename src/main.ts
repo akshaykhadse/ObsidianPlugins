@@ -28,6 +28,7 @@ export default class BujoPowerEditor extends Plugin {
   private styleEl: HTMLStyleElement | null = null;
   private editorExt: Extension[] = [];
   private barObservers = new Map<HTMLElement, MutationObserver>();
+  private swallowClick = false;
 
   async onload() {
     await this.loadSettings();
@@ -47,6 +48,24 @@ export default class BujoPowerEditor extends Plugin {
     this.registerEditorExtension(this.editorExt);
     this.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
     this.registerCommands();
+
+    // clicking a BuJo mark that has a "click switches to" partner ([.] <-> [X]).
+    // On window, in the capture phase, so it runs before Obsidian's and Power
+    // Editor's own checkbox handlers (Power Editor would make it [ ] / [x]).
+    this.registerDomEvent(window, "mousedown", (e) => this.onBoxPress(e), { capture: true });
+    this.registerDomEvent(
+      window,
+      "click",
+      (e) => {
+        if (!this.swallowClick) return;
+        this.swallowClick = false;
+        if (this.isBox(e.target)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      },
+      { capture: true }
+    );
 
     // right-click on a checkbox in Live Preview / Power Editor's live checkboxes
     this.registerDomEvent(document, "contextmenu", (e) => this.onEditorCheckboxMenu(e), { capture: true });
@@ -83,8 +102,16 @@ export default class BujoPowerEditor extends Plugin {
     if ((saved.version ?? 1) < 3) {
       for (const b of this.settings.bullets) if (b.char === "x" && b.text === "faint-strike") b.text = "faint";
     }
-    if ((saved.version ?? 1) < 3) {
-      this.settings.version = 3;
+    // v4: BuJo task [.] and BuJo done [X], next to the plain checkboxes
+    if ((saved.version ?? 1) < 4) {
+      const list = this.settings.bullets;
+      if (!list.some((b) => b.char === "." || b.char === "X")) {
+        const at = list.findIndex((b) => b.char === "x") + 1 || list.length;
+        list.splice(at, 0, ...cloneDefaults().bullets.filter((b) => b.char === "." || b.char === "X"));
+      }
+    }
+    if ((saved.version ?? 1) < 4) {
+      this.settings.version = 4;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }
@@ -345,6 +372,58 @@ export default class BujoPowerEditor extends Plugin {
     else bar.appendChild(btn);
   }
 
+  /* ---------------- clicking a mark ---------------- */
+
+  private isBox(t: EventTarget | null): t is HTMLInputElement {
+    return t instanceof HTMLInputElement && t.classList.contains("task-list-item-checkbox");
+  }
+
+  private onBoxPress(e: MouseEvent) {
+    if (e.button !== 0 || !this.isBox(e.target)) return;
+    const box = e.target;
+    const char = box.getAttribute("data-task") ?? "";
+    const b = this.bullets().find((x) => x.char === char && x.clickTo && x.clickTo.length === 1);
+    if (!b) return;
+    const next = b.clickTo!;
+    const cmEl = box.closest(".cm-editor");
+    if (cmEl instanceof HTMLElement) {
+      const cm = EditorView.findFromDOM(cmEl);
+      if (!cm) return;
+      let line;
+      try {
+        line = cm.state.doc.lineAt(cm.posAtDOM(box));
+      } catch {
+        return;
+      }
+      const p = parseLine(line.text);
+      if (!p.isTask || p.char !== char) return;
+      const edit = setBulletEdit(line.text, next);
+      this.swallow(e);
+      if (edit) cm.dispatch({ changes: { from: line.from + edit.from, to: line.from + edit.to, insert: edit.insert } });
+      return;
+    }
+    const path = box.getAttribute("data-bujo-path");
+    const lineNo = Number(box.getAttribute("data-bujo-line"));
+    if (!path || Number.isNaN(lineNo)) return;
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return;
+    this.swallow(e);
+    void this.app.vault.process(file, (data) => {
+      const lines = data.split("\n");
+      const text = lines[lineNo];
+      if (text === undefined || parseLine(text).char !== char) return data;
+      lines[lineNo] = applyEdit(text, setBulletEdit(text, next));
+      return lines.join("\n");
+    });
+  }
+
+  private swallow(e: MouseEvent) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.swallowClick = true;
+    window.setTimeout(() => (this.swallowClick = false), 800);
+  }
+
   /* ---------------- right-click on a checkbox ---------------- */
 
   private onEditorCheckboxMenu(e: MouseEvent) {
@@ -381,6 +460,17 @@ export default class BujoPowerEditor extends Plugin {
     const items = el.findAll("li");
     if (!items.length) return;
     this.markSignifiersIn(items);
+    const info = ctx.getSectionInfo(el);
+    if (info) {
+      for (const li of items) {
+        const rel = li.getAttribute("data-line");
+        const box = li.querySelector(":scope > input.task-list-item-checkbox, :scope > p > input.task-list-item-checkbox");
+        if (box && rel !== null) {
+          box.setAttribute("data-bujo-line", String(info.lineStart + Number(rel)));
+          box.setAttribute("data-bujo-path", ctx.sourcePath);
+        }
+      }
+    }
     if (!this.settings.checkboxMenu) return;
     for (const li of items) {
       if (!li.hasClass("task-list-item")) continue;
