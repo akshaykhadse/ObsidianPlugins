@@ -70,7 +70,7 @@ export class BujoSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Bullets").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is the open task. Pick \"Normal checkbox\" as the icon to keep a plain Obsidian checkbox (its text look still applies). The \"click →\" box sets what clicking the mark turns it into, such as [.] ↔ [X]. Commands for new bullets appear after Obsidian restarts.",
+      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is a plain [ ] checkbox. Bullets with the \"Normal checkbox\" icon keep Obsidian's own checkbox and stay out of the BuJo menu (Power Editor's Checklist button makes those). The \"click →\" box sets what clicking the mark turns it into, such as [.] ↔ [X]. Commands for new bullets appear after Obsidian restarts.",
     });
     const iconOptions: Record<string, string> = { [NATIVE]: "Normal checkbox", ...Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label])) };
     s.bullets.forEach((b, i) => {

@@ -110,8 +110,26 @@ export default class BujoPowerEditor extends Plugin {
         list.splice(at, 0, ...cloneDefaults().bullets.filter((b) => b.char === "." || b.char === "X"));
       }
     }
-    if ((saved.version ?? 1) < 4) {
-      this.settings.version = 4;
+    // v5: [.] / [X] are the BuJo Task and Done; plain checkboxes are left to
+    // Power Editor's checklist button and drop out of the BuJo menu
+    if ((saved.version ?? 1) < 5) {
+      const list = this.settings.bullets;
+      const rename: Record<string, [string, string]> = {
+        ".": ["BuJo task", "Task"],
+        X: ["BuJo done", "Done"],
+        " ": ["Task", "Checkbox"],
+        x: ["Done", "Checkbox ticked"],
+      };
+      for (const b of list) {
+        const r = rename[b.char];
+        if (r && b.name === r[0]) b.name = r[1];
+      }
+      const bujo = list.filter((b) => b.char === "." || b.char === "X");
+      const rest = list.filter((b) => !(b.char === "." || b.char === "X"));
+      this.settings.bullets = [...bujo, ...rest];
+    }
+    if ((saved.version ?? 1) < 5) {
+      this.settings.version = 5;
       if (Object.keys(saved).length) await this.saveData(this.settings);
     }
   }
@@ -235,6 +253,7 @@ export default class BujoPowerEditor extends Plugin {
   private addBulletItems(menu: Menu, current: { isList: boolean; isTask: boolean; char: string | null } | null, pick: (char: string | null) => void, withNote: boolean) {
     for (const b of this.bullets()) {
       const c = b.char === "" ? " " : b.char;
+      if (b.icon === NATIVE && !(current?.isTask && current.char === c)) continue; // plain checkboxes stay out of the BuJo menu
       menu.addItem((i) =>
         i
           .setTitle(b.name)
