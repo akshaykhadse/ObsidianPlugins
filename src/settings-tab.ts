@@ -70,7 +70,7 @@ export class BujoSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Bullets").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is a plain [ ] checkbox. Bullets with the \"Normal checkbox\" icon keep Obsidian's own checkbox and stay out of the BuJo menu (Power Editor's Checklist button makes those). The \"click →\" box sets what clicking the mark turns it into, such as [.] ↔ [X]. Commands for new bullets appear after Obsidian restarts.",
+      text: "Each bullet is a task character, as in - [>] text. The row with an empty character is the open task, [ ]. Bullets with the \"Normal checkbox\" icon keep Obsidian's own checkbox. Commands for new bullets appear after Obsidian restarts.",
     });
     const iconOptions: Record<string, string> = { [NATIVE]: "Normal checkbox", ...Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, v.label])) };
     s.bullets.forEach((b, i) => {
@@ -113,16 +113,6 @@ export class BujoSettingTab extends PluginSettingTab {
             save();
           })
       );
-      row.addText((t) => {
-        t.setPlaceholder("click →").setValue(b.clickTo ?? "");
-        t.inputEl.addClass("bujo-char");
-        t.inputEl.maxLength = 1;
-        t.inputEl.setAttr("aria-label", "Clicking the mark switches to this character (empty = Obsidian's usual behaviour)");
-        t.onChange((v) => {
-          b.clickTo = v || undefined;
-          save();
-        });
-      });
       this.colorControl(row, b.color, (v) => {
         b.color = v;
         save();

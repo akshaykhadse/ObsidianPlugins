@@ -12,7 +12,6 @@ const S = (d: string, w = 2.6) =>
 
 export const ICONS: Record<string, IconDef> = {
   dot: { label: "Dot •", body: `<circle cx="12" cy="12" r="4.2" fill="C"/>` },
-  "small-dot": { label: "Small dot ·", body: `<circle cx="12" cy="12" r="2.1" fill="C"/>` },
   x: { label: "Cross ×", body: S("M7 7l10 10M17 7L7 17", 2.8) },
   check: { label: "Check ✓", body: S("M5.5 12.5l4.2 4.2L18.5 7.5", 2.8) },
   "chevron-right": { label: "Migrated >", body: S("M9 5.5l6.5 6.5L9 18.5", 2.8) },
