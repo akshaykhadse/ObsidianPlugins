@@ -10,8 +10,8 @@ import {
   setIcon,
   TFile,
 } from "obsidian";
-import { Extension, RangeSetBuilder } from "@codemirror/state";
-import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { Extension, Prec, RangeSetBuilder } from "@codemirror/state";
+import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
 import { toHue } from "./palette";
 import { ICONS, iconForAddIcon } from "./icons";
@@ -25,6 +25,29 @@ const OLD_PLUGINS: [string, string][] = [
   ["outline-jump", "Outline Jump for Power Editor"],
 ];
 const LIST_LINE = /^\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])[ \t]/;
+
+/** The checkbox drawn in place of "- [c]" on the line being edited. It uses
+ *  Obsidian's own classes, so it is styled like every other checkbox and
+ *  Power Editor's click handler ticks it (with its done date). */
+class ActiveBoxWidget extends WidgetType {
+  constructor(readonly char: string) {
+    super();
+  }
+  eq(o: ActiveBoxWidget) {
+    return o.char === this.char;
+  }
+  toDOM() {
+    const label = createEl("label", { cls: "task-list-label pef-active-task" });
+    const box = label.createEl("input", { cls: "task-list-item-checkbox", attr: { type: "checkbox", "data-task": this.char } });
+    box.checked = this.char !== " ";
+    return label;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+
+const TASK_PREFIX = /^(\s*(?:>\s?)*\s*)((?:[-*+]|\d+[.)])\s+\[(.)\])(?=\s|$)/;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -93,6 +116,7 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
     if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
+    if (typeof this.settings.activeCheckbox !== "boolean") this.settings.activeCheckbox = true;
     // colours are Flexoki hue names; older saves held hex codes
     const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
     const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
@@ -556,6 +580,7 @@ export default class PowerEditorFixes extends Plugin {
         if (u.selectionSet || u.docChanged || u.focusChanged) this.queueButtonState();
       })
     );
+    if (this.settings.activeCheckbox) this.editorExt.push(Prec.highest(activeCheckboxPlugin()));
     const rx = this.signifierRegex();
     if (!rx) return;
     const tips = this.settings.signifierTooltips;
@@ -602,4 +627,43 @@ export default class PowerEditorFixes extends Plugin {
       )
     );
   }
+}
+
+/** Power Editor hides "- [ ]" while you edit a task line and is meant to put
+ *  its own checkbox there ("Live checkboxes while editing"). From the second
+ *  line you click into on, its box and Obsidian's both end up empty, so the
+ *  line shows no checkbox at all. This draws one, at the highest precedence so
+ *  it wins over both, on every task line the selection touches. */
+function activeCheckboxPlugin() {
+  const build = (view: EditorView): DecorationSet => {
+    const b = new RangeSetBuilder<Decoration>();
+    if (!document.body.classList.contains("ped-wys")) return b.finish(); // nothing is hidden without Power Editor
+    const doc = view.state.doc;
+    const lines = new Set<number>();
+    for (const r of view.state.selection.ranges) {
+      const a = doc.lineAt(r.from).number;
+      const z = doc.lineAt(r.to).number;
+      for (let n = a; n <= z; n++) lines.add(n);
+    }
+    for (const n of [...lines].sort((x, y) => x - y)) {
+      const line = doc.line(n);
+      const m = TASK_PREFIX.exec(line.text);
+      if (!m) continue;
+      const from = line.from + m[1].length;
+      b.add(from, from + m[2].length, Decoration.replace({ widget: new ActiveBoxWidget(m[3]) }));
+    }
+    return b.finish();
+  };
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = build(view);
+      }
+      update(u: ViewUpdate) {
+        if (u.docChanged || u.selectionSet || u.viewportChanged) this.decorations = build(u.view);
+      }
+    },
+    { decorations: (v) => v.decorations }
+  );
 }

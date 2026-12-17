@@ -40,6 +40,16 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Keep the checkbox on the line you are editing")
+      .setDesc("Power Editor hides a task's \"- [ ]\" while you edit that line, and its own replacement checkbox often goes missing. This always draws the checkbox there.")
+      .addToggle((t) =>
+        t.setValue(s.activeCheckbox).onChange((v) => {
+          s.activeCheckbox = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Fit toolbar icons on phones and tablets")
       .setDesc("Obsidian gives mobile buttons wide side padding, which leaves no room for the icons in Power Editor's narrow toolbar buttons. This removes the padding and keeps the icons at a fixed size.")
       .addToggle((t) =>
