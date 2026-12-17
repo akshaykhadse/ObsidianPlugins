@@ -86,8 +86,9 @@ export function buildCss(s: Settings): string {
 
   if (s.headingColors) {
     const vars = (list: string[]) => list.map((c, i) => (c ? `--h${i + 1}-color: ${c};` : "")).join(" ");
-    out.push(`body.bujo-pe.theme-light { ${vars(s.headingLight)} }`);
-    out.push(`body.bujo-pe.theme-dark { ${vars(s.headingDark)} }`);
+    const title = (c: string) => (c ? `--inline-title-color: ${c};` : "");
+    out.push(`body.bujo-pe.theme-light { ${vars(s.headingLight)} ${title(s.titleLight)} }`);
+    out.push(`body.bujo-pe.theme-dark { ${vars(s.headingDark)} ${title(s.titleDark)} }`);
   }
 
   for (const g of s.signifiers) {

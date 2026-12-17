@@ -45,8 +45,8 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Colour headings by level")
-      .setDesc("Gives H1 to H6 each their own colour, with a matching shade for dark mode. Defaults are from the Flexoki colour scheme.")
+      .setName("Colour the title and headings")
+      .setDesc("Gives the note's title and H1 to H6 each their own colour, with a matching shade for dark mode. Defaults are from the Flexoki colour scheme.")
       .addToggle((t) =>
         t.setValue(s.headingColors).onChange((v) => {
           s.headingColors = v;
@@ -56,6 +56,30 @@ export class BujoSettingTab extends PluginSettingTab {
       );
     if (s.headingColors) {
       const defaults = cloneDefaults();
+      const trow = new Setting(containerEl).setName("Title").setDesc("Light mode, dark mode").setClass("bujo-row-heading");
+      trow.addColorPicker((c) =>
+        c.setValue(s.titleLight || defaults.titleLight).onChange((v) => {
+          s.titleLight = v;
+          save();
+        })
+      );
+      trow.addColorPicker((c) =>
+        c.setValue(s.titleDark || defaults.titleDark).onChange((v) => {
+          s.titleDark = v;
+          save();
+        })
+      );
+      trow.addExtraButton((b) =>
+        b
+          .setIcon("rotate-ccw")
+          .setTooltip("Default colours")
+          .onClick(() => {
+            s.titleLight = defaults.titleLight;
+            s.titleDark = defaults.titleDark;
+            save();
+            this.display();
+          })
+      );
       for (let i = 0; i < 6; i++) {
         const row = new Setting(containerEl).setName(`H${i + 1}`).setDesc("Light mode, dark mode").setClass("bujo-row-heading");
         row.addColorPicker((c) =>
