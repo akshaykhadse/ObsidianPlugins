@@ -62,6 +62,14 @@ body.pef-links .markdown-embed .ped-edited {
   display: none;
 }
 
+/* Native highlights: while the cursor is in ==🔴text==, Obsidian shows a
+   colour dot (its swatch for changing the colour) even though Power
+   Editor hides the == around it. The toolbar's Highlight color does that
+   job here, so the dot stays hidden. */
+body.pef-native-hl.ped-wys .markdown-source-view.mod-cm6 .cm-highlight-color-widget {
+  display: none;
+}
+
 /* Signifiers */
 body.bujo-pe .bujo-signifier {
   font-weight: var(--font-semibold);

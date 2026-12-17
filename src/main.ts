@@ -106,7 +106,7 @@ export default class PowerEditorFixes extends Plugin {
     this.removeCodeLangs();
     this.restoreModalDoc?.();
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links", "pef-native-hl");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -174,6 +174,7 @@ export default class PowerEditorFixes extends Plugin {
     document.body.toggleClass("pef-mobile-icons", s.mobileIcons);
     document.body.toggleClass("pef-parent-bullets", s.parentBullets);
     document.body.toggleClass("pef-links", s.linkFix);
+    document.body.toggleClass("pef-native-hl", s.nativeHighlights);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });

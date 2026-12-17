@@ -72,7 +72,7 @@ export class BujoSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Replace Power Editor's highlight palette with native colours")
-      .setDesc("On: the Highlight color button offers only Obsidian's six coloured highlights (==🔴text==) and Clear, and Power Editor's block menu writes those too, without Gray and Brown. Off: Power Editor's full palette, which writes <mark> tags, comes back unchanged.")
+      .setDesc("On: the Highlight color button offers only Obsidian's six coloured highlights (==🔴text==) and Clear, and Power Editor's block menu writes those too, without Gray and Brown; the colour dot Obsidian shows inside a highlight while you edit it stays hidden. Off: Power Editor's full palette, which writes <mark> tags, comes back unchanged.")
       .addToggle((t) =>
         t.setValue(s.nativeHighlights).onChange((v) => {
           s.nativeHighlights = v;
