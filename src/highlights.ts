@@ -159,7 +159,6 @@ export function openNativePopover(ped: any, ed: Editor, anchor: HTMLElement) {
     act(s, () => applyNativeHighlight(ed, ped, emoji));
   }
   const foot = pop.createDiv({ cls: "ped-colorpop-foot" });
-  act(foot.createEl("button", { text: "Default ==", cls: "ped-colorpop-btn" }), () => applyNativeHighlight(ed, ped, null));
   act(foot.createEl("button", { text: "Clear", cls: "ped-colorpop-btn" }), () => applyNativeHighlight(ed, ped, null, true));
   const r = anchor.getBoundingClientRect();
   pop.style.left = Math.min(r.left, window.innerWidth - 232) + "px";

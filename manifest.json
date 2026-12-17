@@ -1,7 +1,7 @@
 {
   "id": "power-editor-fixes",
   "name": "Power Editor Fixes",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "minAppVersion": "1.5.0",
   "description": "Additions and fixes for Power Editor: bullet journal bullets and signifiers with a BuJo toolbar menu, Outline clicks that scroll again, toolbar icons that fit on mobile, and colours per heading level. Replaces BuJo Bullets and Outline Jump.",
   "author": "Akshay Khadse",
