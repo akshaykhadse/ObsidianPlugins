@@ -28,6 +28,7 @@ export interface Settings {
   activeCheckbox: boolean; // keep the checkbox drawn on the task line being edited
   parentBullets: boolean; // keep the bullet on list items that have children
   linkFix: boolean; // make links work: Link dialog, [[ typing, block links, Remove link
+  nativeHighlights: boolean; // Power Editor highlights as ==🔴text==, not <mark>
   mermaidLang: boolean; // offer Mermaid in Power Editor's code block languages
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
@@ -75,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activeCheckbox: true,
   parentBullets: true,
   mermaidLang: true,
+  nativeHighlights: true,
   linkFix: true,
   headingColors: true,
   headingHues: ["blue", "orange", "cyan", "purple", "magenta", "grey"],

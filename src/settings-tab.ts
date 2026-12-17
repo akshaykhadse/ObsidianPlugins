@@ -71,6 +71,16 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Native highlight colours")
+      .setDesc("Power Editor's highlight colours write Obsidian's own coloured highlights (==🔴text==, six colours) instead of <mark> tags. Its Gray and Brown backgrounds, which have no native colour, are left out of its menus.")
+      .addToggle((t) =>
+        t.setValue(s.nativeHighlights).onChange((v) => {
+          s.nativeHighlights = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Offer Mermaid as a code block language")
       .setDesc("Adds Mermaid to Power Editor's Code block menu and its language picker. Obsidian draws a mermaid block as a diagram while the cursor is outside it, and shows its code while you edit it.")
       .addToggle((t) =>

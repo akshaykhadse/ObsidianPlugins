@@ -15,6 +15,7 @@ import { Extension, Prec, Range, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
 import { toHue } from "./palette";
+import { applyNativeHighlight, emojiForHex, markToNativeFilter, openNativePopover, withoutNonNativeItems } from "./highlights";
 import { ICONS, iconForAddIcon } from "./icons";
 import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
 import { Bullet, cloneDefaults, NATIVE, Settings, Signifier } from "./settings";
@@ -101,6 +102,7 @@ export default class PowerEditorFixes extends Plugin {
   }
 
   onunload() {
+    this.unpatchHighlights?.();
     this.removeCodeLangs();
     this.restoreModalDoc?.();
     this.styleEl?.remove();
@@ -128,6 +130,7 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.activeCheckbox !== "boolean") this.settings.activeCheckbox = true;
     if (typeof this.settings.parentBullets !== "boolean") this.settings.parentBullets = true;
     if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
+    if (typeof this.settings.nativeHighlights !== "boolean") this.settings.nativeHighlights = true;
     if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
     // colours are Flexoki hue names; older saves held hex codes
     const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
@@ -157,6 +160,7 @@ export default class PowerEditorFixes extends Plugin {
     this.app.workspace.updateOptions();
     this.rerenderReadingViews();
     this.registerCommands();
+    this.syncHighlightPatch();
     if (this.settings.toolbarButton) this.scanToolbars();
     else document.querySelectorAll(".bujo-ped-btn").forEach((b) => b.remove());
   }
@@ -393,6 +397,7 @@ export default class PowerEditorFixes extends Plugin {
    *  the editor inside) and add our button whenever a toolbar appears. */
   scanToolbars() {
     this.syncCodeLangs(); // Power Editor may have (re)loaded since the last scan
+    this.syncHighlightPatch();
     for (const map of [this.barObservers, this.checklistObservers] as Map<Element, MutationObserver>[]) {
       for (const [el, mo] of map) {
         if (!el.isConnected) {
@@ -464,6 +469,52 @@ export default class PowerEditorFixes extends Plugin {
         .setSection("selection")
         .onClick(() => editor.replaceRange(found.text, { line: pos.line, ch: found.start }, { line: pos.line, ch: found.end }))
     );
+  }
+
+  /* ---------------- native highlight colours ----------------
+     Power Editor's highlight popover, block menu and highlight cleanup all
+     reach its methods through `this`, so wrapping them on the instance is
+     enough: the popover offers Obsidian's six colours, and the two menus
+     lose Gray and Brown, which have no native colour. Whatever <mark> they
+     still write is rewritten by markToNativeFilter. */
+
+  private unpatchHighlights: (() => void) | null = null;
+  private highlightOwner: unknown = null;
+
+  syncHighlightPatch() {
+    const ped = (this.app as any).plugins?.plugins?.powereditor;
+    const want = this.settings.nativeHighlights && !!ped?.openColorPopover;
+    if (this.unpatchHighlights && (!want || this.highlightOwner !== ped)) {
+      this.unpatchHighlights();
+      this.unpatchHighlights = null;
+    }
+    if (!want || this.unpatchHighlights) return;
+    const own = (k: string) => Object.prototype.hasOwnProperty.call(ped, k);
+    const saved: [string, boolean, unknown][] = ["openColorPopover", "applyColor", "openBlockMenu", "showHighlightSweepMenu"].map((k) => [k, own(k), ped[k]]);
+    const orig = Object.fromEntries(saved.map(([k, , f]) => [k, f])) as Record<string, (...a: unknown[]) => unknown>;
+    ped.openColorPopover = function (this: any, ed: Editor, anchor: HTMLElement, mode: string) {
+      if (mode !== "hl") return orig.openColorPopover.call(this, ed, anchor, mode);
+      openNativePopover(this, ed, anchor);
+    };
+    // applyColor parks the selection by its own output's length, so its
+    // highlights are written natively here rather than rewritten afterwards
+    ped.applyColor = function (this: any, ed: Editor, mode: string, hex: string | null) {
+      if (mode !== "hl") return orig.applyColor.call(this, ed, mode, hex);
+      applyNativeHighlight(ed, this, hex ? emojiForHex(hex) : null, !hex);
+    };
+    for (const k of ["openBlockMenu", "showHighlightSweepMenu"]) {
+      if (typeof orig[k] !== "function") continue;
+      ped[k] = function (this: unknown, ...a: unknown[]) {
+        return withoutNonNativeItems(() => orig[k].apply(this, a));
+      };
+    }
+    this.highlightOwner = ped;
+    this.unpatchHighlights = () => {
+      for (const [k, wasOwn, f] of saved) {
+        if (wasOwn) ped[k] = f;
+        else delete ped[k];
+      }
+    };
   }
 
   /* ---------------- extra code block languages ----------------
@@ -677,6 +728,7 @@ export default class PowerEditorFixes extends Plugin {
       })
     );
     if (this.settings.activeCheckbox) this.editorExt.push(Prec.highest(activeCheckboxPlugin()));
+    if (this.settings.nativeHighlights) this.editorExt.push(markToNativeFilter());
     const rx = this.signifierRegex();
     if (!rx) return;
     const tips = this.settings.signifierTooltips;
