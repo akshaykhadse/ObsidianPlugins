@@ -71,7 +71,7 @@ export default class PowerEditorFixes extends Plugin {
 
   onunload() {
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -91,6 +91,7 @@ export default class PowerEditorFixes extends Plugin {
     this.settings.signifiers = (this.settings.signifiers ?? []).map((g: Partial<Signifier>) => ({ symbol: "", name: "", color: "", ...g }));
     if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
+    if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
     if (!Array.isArray(this.settings.retiredPlugins)) this.settings.retiredPlugins = [];
     delete (this.settings as { oldPluginHandled?: boolean }).oldPluginHandled;
   }
@@ -119,6 +120,7 @@ export default class PowerEditorFixes extends Plugin {
     document.body.toggleClass("bujo-style-classic", s.style === "classic");
     document.body.toggleClass("bujo-style-box", s.style === "box");
     document.body.toggleClass("pef-outline-fix", s.outlineFix);
+    document.body.toggleClass("pef-mobile-icons", s.mobileIcons);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });

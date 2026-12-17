@@ -3,6 +3,7 @@
 An Obsidian plugin with additions and fixes for Power Editor. It replaces "BuJo Bullets", "BuJo for Power Editor" and "Outline Jump for Power Editor".
 
 - **Outline fix**: Power Editor hides the `#` of the heading under the cursor with `display: none`, so clicks in the Outline moved the cursor but never scrolled. The plugin keeps the `#` hidden at zero size instead, so Obsidian can find the heading. On by default, can be turned off.
+- **Mobile toolbar icons**: removes Obsidian's wide mobile button padding so Power Editor's toolbar icons fit on phones and tablets. On by default.
 
 - **Bullets** are task characters: `- [ ]` task and `- [x]` done stay normal Obsidian checkboxes; `- [o]` event, `- [>]` migrated, `- [<]` scheduled, `- [/]` partly done and `- [-]` dropped are drawn as BuJo marks in reading view and Live Preview, bare or inside the checkbox. Each bullet's character, name, icon, colour and text look, the size of the marks, and where Note sits in the menu can be changed in settings.
 - **Signifiers** are any symbols or emoji, such as ⭐ or 💡. They are marked up in list items and show their name on hover.

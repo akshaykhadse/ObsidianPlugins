@@ -23,13 +23,23 @@ export class BujoSettingTab extends PluginSettingTab {
     containerEl.empty();
     containerEl.addClass("bujo-settings");
 
-    new Setting(containerEl).setName("Outline").setHeading();
+    new Setting(containerEl).setName("Power Editor").setHeading();
     new Setting(containerEl)
       .setName("Make Outline clicks scroll to the heading")
       .setDesc("Power Editor hides the # of the heading you are on, and then a click in the Outline moves the cursor but never scrolls. This keeps the # hidden but lets Obsidian find the heading again.")
       .addToggle((t) =>
         t.setValue(s.outlineFix).onChange((v) => {
           s.outlineFix = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Fit toolbar icons on phones and tablets")
+      .setDesc("Obsidian gives mobile buttons wide side padding, which leaves no room for the icons in Power Editor's narrow toolbar buttons. This removes the padding and keeps the icons at a fixed size.")
+      .addToggle((t) =>
+        t.setValue(s.mobileIcons).onChange((v) => {
+          s.mobileIcons = v;
           save();
         })
       );

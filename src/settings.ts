@@ -24,6 +24,7 @@ export interface Settings {
   checkboxMenu: boolean;
   retiredPlugins: string[]; // ids of replaced plugins already turned off
   outlineFix: boolean; // make Outline clicks scroll while Power Editor hides heading marks
+  mobileIcons: boolean; // fit Power Editor toolbar icons on phones and tablets
   markScale: number; // size of the drawn marks, 1 = default
   notePosition: number; // where Note sits among the bullets in the menu (0 = first)
   version: number;
@@ -63,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   checkboxMenu: true,
   retiredPlugins: [],
   outlineFix: true,
+  mobileIcons: true,
   markScale: 1,
   notePosition: 2,
   version: 10,
