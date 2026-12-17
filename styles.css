@@ -48,12 +48,15 @@ body.pef-mobile-icons.is-mobile .ped-toolbar .ped-sep {
   flex: 0 0 auto;
 }
 
-/* Links: Power Editor hides link brackets and URLs even at the cursor, so
-   typing [[ put the next characters outside the brackets and a link could
-   not be edited by hand. Obsidian itself only reveals them while the cursor
-   is on the link, which is what this restores. */
+/* Links: Power Editor hides link brackets and URLs with display: none,
+   even at the cursor. The caret cannot sit inside a node that is not
+   displayed, so after typing [[ the next letters landed outside the
+   brackets. Keeping them in the layout at zero size leaves them just as
+   invisible (a link never expands) while the caret can stand between them. */
 body.pef-links.ped-wys .markdown-source-view.mod-cm6 :is(.cm-formatting-link, .cm-formatting-link-string, .cm-string.cm-url, .cm-hmd-internal-link.cm-link-has-alias, .cm-hmd-internal-link.cm-link-alias-pipe) {
   display: inline;
+  font-size: 0 !important;
+  letter-spacing: 0;
 }
 
 /* Embeds: Power Editor's "Edited ..." line is meant for the note itself;
