@@ -48,6 +48,20 @@ body.pef-mobile-icons.is-mobile .ped-toolbar .ped-sep {
   flex: 0 0 auto;
 }
 
+/* Links: Power Editor hides link brackets and URLs even at the cursor, so
+   typing [[ put the next characters outside the brackets and a link could
+   not be edited by hand. Obsidian itself only reveals them while the cursor
+   is on the link, which is what this restores. */
+body.pef-links.ped-wys .markdown-source-view.mod-cm6 :is(.cm-formatting-link, .cm-formatting-link-string, .cm-string.cm-url, .cm-hmd-internal-link.cm-link-has-alias, .cm-hmd-internal-link.cm-link-alias-pipe) {
+  display: inline;
+}
+
+/* Embeds: Power Editor's "Edited ..." line is meant for the note itself;
+   inside an embedded note or block it is noise. */
+body.pef-links .markdown-embed .ped-edited {
+  display: none;
+}
+
 /* Signifiers */
 body.bujo-pe .bujo-signifier {
   font-weight: var(--font-semibold);

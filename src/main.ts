@@ -79,6 +79,10 @@ export default class PowerEditorFixes extends Plugin {
     this.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
     this.registerCommands();
 
+    // "Remove link" on a link's right-click menu
+    this.registerDomEvent(document, "mousedown", (e) => (this.lastPress = { x: e.clientX, y: e.clientY }), { capture: true });
+    this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => this.addRemoveLinkItem(menu, editor)));
+
     // right-click on a checkbox in Live Preview / Power Editor's live checkboxes
     this.registerDomEvent(document, "contextmenu", (e) => this.onEditorCheckboxMenu(e), { capture: true });
 
@@ -100,7 +104,7 @@ export default class PowerEditorFixes extends Plugin {
     this.removeCodeLangs();
     this.restoreModalDoc?.();
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -164,6 +168,7 @@ export default class PowerEditorFixes extends Plugin {
     document.body.toggleClass("pef-outline-fix", s.outlineFix);
     document.body.toggleClass("pef-mobile-icons", s.mobileIcons);
     document.body.toggleClass("pef-parent-bullets", s.parentBullets);
+    document.body.toggleClass("pef-links", s.linkFix);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });
@@ -426,11 +431,33 @@ export default class PowerEditorFixes extends Plugin {
     const host = owner;
     Object.defineProperty(host, "doc", {
       ...desc,
-      set(this: object, value: unknown) {
+      set(this: any, value: unknown) {
         Object.defineProperty(this, "doc", { value, writable: true, configurable: true, enumerable: true });
+        if (this.plugin?.manifest?.id === "powereditor" && typeof this.insert === "function") improveLinkModal(this);
       },
     });
     this.restoreModalDoc = () => Object.defineProperty(host, "doc", desc);
+  }
+
+  private lastPress: { x: number; y: number } | null = null;
+
+  private addRemoveLinkItem(menu: Menu, editor: Editor) {
+    if (!this.settings.linkFix) return;
+    const cm = (editor as any).cm as EditorView | undefined;
+    let pos = editor.getCursor("from");
+    if (cm && this.lastPress) {
+      const at = cm.posAtCoords(this.lastPress, false);
+      if (at != null) pos = editor.offsetToPos(at);
+    }
+    const found = linkAt(editor.getLine(pos.line), pos.ch);
+    if (!found) return;
+    menu.addItem((i) =>
+      i
+        .setTitle("Remove link")
+        .setIcon("unlink")
+        .setSection("selection")
+        .onClick(() => editor.replaceRange(found.text, { line: pos.line, ch: found.start }, { line: pos.line, ch: found.end }))
+    );
   }
 
   /* ---------------- extra code block languages ----------------
@@ -758,4 +785,62 @@ function findCodeLangs(ped: any): [string, string][] | null {
     }
   }
   return list;
+}
+
+/** The link around column `ch` of a line: a wikilink or a markdown link (not
+ *  an embed), its span, and the text it shows. */
+export function linkAt(line: string, ch: number): { start: number; end: number; text: string } | null {
+  const res = [/(?<!!)\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, /(?<![!\]])\[((?:[^\]\\]|\\.)*)\]\(([^)]*)\)/g];
+  for (const [n, re] of res.entries()) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line))) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (ch < start || ch > end) continue;
+      const text = n === 0 ? (m[2] ?? m[1].replace(/#\^?/, " > ")).trim() : m[1];
+      return { start, end, text };
+    }
+  }
+  return null;
+}
+
+/** Extend Power Editor's Link dialog: a Remove link button when it is
+ *  editing a link, and an Address that is a [[wikilink]] (what "Copy link
+ *  to block" gives) written as a wikilink rather than wrapped in (...). */
+function improveLinkModal(modal: any) {
+  const onOpen = modal.onOpen;
+  modal.onOpen = function (this: any, ...args: unknown[]) {
+    onOpen.apply(this, args);
+    const from = this.replaceFrom;
+    const to = this.replaceTo;
+    if (!from || !to || from.line !== to.line || from.ch === to.ch) return;
+    let line = "";
+    try {
+      line = this.doc.line(from.line);
+    } catch {
+      return;
+    }
+    if (typeof line !== "string") return;
+    const found = linkAt(line, from.ch);
+    if (!found || found.start !== from.ch || found.end !== to.ch) return;
+    const btns: HTMLElement | null = this.contentEl.querySelector(".ped-modal-btns");
+    if (!btns) return;
+    const remove = createEl("button", { text: "Remove link", cls: "mod-warning pef-link-remove" });
+    btns.prepend(remove);
+    remove.addEventListener("click", () => {
+      this.close();
+      this.doc.replace(from, to, found.text);
+    });
+  };
+  const insert = modal.insert;
+  modal.insert = function (this: any, ...args: unknown[]) {
+    const wiki = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec((this.address ?? "").trim());
+    if (!this.picked && wiki) {
+      const display = (this.text ?? "").trim();
+      this.close();
+      this.doc.replace(this.replaceFrom, this.replaceTo, display && display !== wiki[1] ? `[[${wiki[1]}|${display}]]` : `[[${wiki[1]}]]`);
+      return;
+    }
+    return insert.apply(this, args);
+  };
 }

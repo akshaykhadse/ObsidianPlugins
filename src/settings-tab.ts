@@ -60,8 +60,8 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Fix the Link button")
-      .setDesc("On current Obsidian, Power Editor's Link button and \"Insert or edit link\" command do nothing, because its Link dialog fails as it opens. This lets the dialog open.")
+      .setName("Fix links")
+      .setDesc("Lets Power Editor's Link dialog open on current Obsidian, accepts a [[link]] such as one from \"Copy link to block\" as its address, and adds Remove link to the dialog and to a link's right-click menu. Also shows a link's brackets while the cursor is on it, as Obsidian normally does, so typing [[ suggests notes again.")
       .addToggle((t) =>
         t.setValue(s.linkFix).onChange((v) => {
           s.linkFix = v;

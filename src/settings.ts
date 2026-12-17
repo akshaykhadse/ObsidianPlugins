@@ -27,7 +27,7 @@ export interface Settings {
   mobileIcons: boolean; // fit Power Editor toolbar icons on phones and tablets
   activeCheckbox: boolean; // keep the checkbox drawn on the task line being edited
   parentBullets: boolean; // keep the bullet on list items that have children
-  linkFix: boolean; // let Power Editor's Link dialog open on newer Obsidian
+  linkFix: boolean; // make links work: Link dialog, [[ typing, block links, Remove link
   mermaidLang: boolean; // offer Mermaid in Power Editor's code block languages
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
