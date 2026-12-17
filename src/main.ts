@@ -11,7 +11,7 @@ import {
   setIcon,
   TFile,
 } from "obsidian";
-import { Extension, Prec, RangeSetBuilder } from "@codemirror/state";
+import { Extension, Prec, Range, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
 import { toHue } from "./palette";
@@ -151,6 +151,7 @@ export default class PowerEditorFixes extends Plugin {
 
   /** Re-apply everything that depends on settings. */
   refresh() {
+    this.bulletCache = null;
     this.applyStyles();
     this.rebuildEditorExtension();
     this.app.workspace.updateOptions();
@@ -183,14 +184,18 @@ export default class PowerEditorFixes extends Plugin {
     }
   }
 
+  private bulletCache: Bullet[] | null = null;
+
+  /** The usable bullets, one per character; cached until settings change. */
   bullets(): Bullet[] {
+    if (this.bulletCache) return this.bulletCache;
     const seen = new Set<string>();
-    return this.settings.bullets.filter((b) => {
+    return (this.bulletCache = this.settings.bullets.filter((b) => {
       const c = b.char === "" ? " " : b.char;
       if (c.length !== 1 || seen.has(c)) return false;
       seen.add(c);
       return true;
-    });
+    }));
   }
 
   menuIcon(b: Bullet): string {
@@ -387,6 +392,7 @@ export default class PowerEditorFixes extends Plugin {
    *  markdown view's container. Watch those containers (children only, not
    *  the editor inside) and add our button whenever a toolbar appears. */
   scanToolbars() {
+    this.syncCodeLangs(); // Power Editor may have (re)loaded since the last scan
     for (const map of [this.barObservers, this.checklistObservers] as Map<Element, MutationObserver>[]) {
       for (const [el, mo] of map) {
         if (!el.isConnected) {
@@ -486,7 +492,6 @@ export default class PowerEditorFixes extends Plugin {
   }
 
   private addToolbarButton(view: MarkdownView) {
-    this.syncCodeLangs();
     if (!this.settings.toolbarButton) return;
     const bar = view.containerEl.querySelector(":scope > .ped-toolbar");
     if (!bar || bar.querySelector(":scope > .bujo-ped-btn")) return;
@@ -576,40 +581,39 @@ export default class PowerEditorFixes extends Plugin {
   /* ---------------- reading view ---------------- */
 
   private postProcess(el: HTMLElement, ctx: MarkdownPostProcessorContext) {
-    const items = el.findAll("li");
-    if (!items.length) return;
-    this.markSignifiersIn(items);
-    if (!this.settings.checkboxMenu) return;
-    for (const li of items) {
-      if (!li.hasClass("task-list-item")) continue;
-      const box = li.querySelector<HTMLInputElement>(":scope > input.task-list-item-checkbox, :scope > p > input.task-list-item-checkbox");
-      if (!box) continue;
-      box.addEventListener("contextmenu", (e: MouseEvent) => {
-        const info = ctx.getSectionInfo(el);
-        const rel = li.getAttribute("data-line");
-        if (!info || rel === null) return;
-        const lineNo = info.lineStart + Number(rel);
-        const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
-        if (!(file instanceof TFile)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const menu = new Menu();
-        const parsed = { isList: true, isTask: true, char: li.getAttribute("data-task") || " " };
-        this.addBulletItems(menu, parsed, (c) => {
-          void this.app.vault.process(file, (data) => {
-            const lines = data.split("\n");
-            const text = lines[lineNo];
-            if (text === undefined || !parseLine(text).isTask) {
-              new Notice("BuJo: the note changed, so that bullet was not updated.");
-              return data;
-            }
-            lines[lineNo] = applyEdit(text, setBulletEdit(text, c));
-            return lines.join("\n");
-          });
-        }, true);
-        menu.showAtMouseEvent(e);
-      });
-    }
+    if (!el.querySelector("li")) return;
+    this.markSignifiersIn(el);
+    if (!this.settings.checkboxMenu || !el.querySelector("li.task-list-item")) return;
+    // one listener per rendered section, not one per checkbox
+    el.addEventListener("contextmenu", (e: MouseEvent) => {
+      const box = e.target;
+      if (!(box instanceof HTMLInputElement) || !box.classList.contains("task-list-item-checkbox")) return;
+      const li = box.closest("li.task-list-item");
+      if (!li || !el.contains(li)) return;
+      const info = ctx.getSectionInfo(el);
+      const rel = li.getAttribute("data-line");
+      if (!info || rel === null) return;
+      const lineNo = info.lineStart + Number(rel);
+      const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
+      if (!(file instanceof TFile)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const menu = new Menu();
+      const parsed = { isList: true, isTask: true, char: li.getAttribute("data-task") || " " };
+      this.addBulletItems(menu, parsed, (c) => {
+        void this.app.vault.process(file, (data) => {
+          const lines = data.split("\n");
+          const text = lines[lineNo];
+          if (text === undefined || !parseLine(text).isTask) {
+            new Notice("BuJo: the note changed, so that bullet was not updated.");
+            return data;
+          }
+          lines[lineNo] = applyEdit(text, setBulletEdit(text, c));
+          return lines.join("\n");
+        });
+      }, true);
+      menu.showAtMouseEvent(e);
+    });
   }
 
   private sigRx: { re: RegExp; names: Map<string, string> } | null | undefined;
@@ -628,37 +632,37 @@ export default class PowerEditorFixes extends Plugin {
     return { re: new RegExp(sigs.map((g) => escapeRe(g.symbol)).join("|"), "gu"), names };
   }
 
-  private markSignifiersIn(items: HTMLElement[]) {
+  /** Wrap signifiers in list items' text: one walk over the section, rather
+   *  than one per list item (which re-walked nested lists at every level). */
+  private markSignifiersIn(el: HTMLElement) {
     const rx = this.signifierRegex();
     if (!rx) return;
-    for (const li of items) {
-      const texts: Text[] = [];
-      const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => {
-          const p = n.parentElement;
-          if (!p || p.closest("li") !== li || p.closest("code, pre, .bujo-signifier, .math")) return NodeFilter.FILTER_REJECT;
-          return NodeFilter.FILTER_ACCEPT;
-        },
-      });
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n as Text);
-      for (const node of texts) {
-        const s = node.data;
+    const texts: Text[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => {
+        const p = n.parentElement;
+        if (!p?.closest("li") || p.closest("code, pre, .bujo-signifier, .math")) return NodeFilter.FILTER_REJECT;
         rx.re.lastIndex = 0;
-        if (!rx.re.test(s)) continue;
-        const frag = document.createDocumentFragment();
-        let last = 0;
-        for (const m of s.matchAll(rx.re)) {
-          const i = m.index ?? 0;
-          if (i > last) frag.append(s.slice(last, i));
-          const span = createSpan({ cls: "bujo-signifier", text: m[0] });
-          span.setAttr("data-bujo-signifier", m[0]);
-          if (this.settings.signifierTooltips) span.setAttr("aria-label", rx.names.get(m[0]) ?? "");
-          frag.append(span);
-          last = i + m[0].length;
-        }
-        if (last < s.length) frag.append(s.slice(last));
-        node.replaceWith(frag);
+        return rx.re.test((n as Text).data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n as Text);
+    for (const node of texts) {
+      const s = node.data;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      rx.re.lastIndex = 0; // matchAll starts where the last test() left the shared regex
+      for (const m of s.matchAll(rx.re)) {
+        const i = m.index ?? 0;
+        if (i > last) frag.append(s.slice(last, i));
+        const span = createSpan({ cls: "bujo-signifier", text: m[0] });
+        span.setAttr("data-bujo-signifier", m[0]);
+        if (this.settings.signifierTooltips) span.setAttr("aria-label", rx.names.get(m[0]) ?? "");
+        frag.append(span);
+        last = i + m[0].length;
       }
+      if (last < s.length) frag.append(s.slice(last));
+      node.replaceWith(frag);
     }
   }
 
@@ -669,7 +673,7 @@ export default class PowerEditorFixes extends Plugin {
     this.sigRx = undefined;
     this.editorExt.push(
       EditorView.updateListener.of((u) => {
-        if (u.selectionSet || u.docChanged || u.focusChanged) this.queueButtonState();
+        if (this.settings.toolbarButton && (u.selectionSet || u.docChanged || u.focusChanged)) this.queueButtonState();
       })
     );
     if (this.settings.activeCheckbox) this.editorExt.push(Prec.highest(activeCheckboxPlugin()));
@@ -687,22 +691,37 @@ export default class PowerEditorFixes extends Plugin {
       }
       return d;
     };
-    const build = (view: EditorView): DecorationSet => {
-      const b = new RangeSetBuilder<Decoration>();
-      for (const { from, to } of view.visibleRanges) {
-        let pos = from;
-        while (pos <= to) {
-          const line = view.state.doc.lineAt(pos);
-          if (LIST_LINE.test(line.text)) {
-            for (const m of line.text.matchAll(rx.re)) {
-              const start = line.from + (m.index ?? 0);
-              b.add(start, start + m[0].length, markFor(m[0]));
-            }
+    /** Marks for the signifiers on the list lines between from and to. */
+    const scan = (doc: EditorView["state"]["doc"], from: number, to: number) => {
+      const out: Range<Decoration>[] = [];
+      let pos = doc.lineAt(from).from;
+      while (pos <= to) {
+        const line = doc.lineAt(pos);
+        if (LIST_LINE.test(line.text)) {
+          rx.re.lastIndex = 0;
+          for (const m of line.text.matchAll(rx.re)) {
+            const start = line.from + (m.index ?? 0);
+            out.push(markFor(m[0]).range(start, start + m[0].length));
           }
-          pos = line.to + 1;
         }
+        pos = line.to + 1;
       }
-      return b.finish();
+      return out;
+    };
+    const build = (view: EditorView): DecorationSet =>
+      Decoration.set(view.visibleRanges.flatMap(({ from, to }) => scan(view.state.doc, from, to)));
+    /** After typing, rescan only the lines the change touched: mapping keeps
+     *  every other mark where it was, so a keystroke costs one line, not the
+     *  whole screen. */
+    const patch = (deco: DecorationSet, u: ViewUpdate): DecorationSet => {
+      const doc = u.state.doc;
+      let out = deco.map(u.changes);
+      u.changes.iterChangedRanges((_fa, _ta, fromB, toB) => {
+        const from = doc.lineAt(fromB).from;
+        const to = doc.lineAt(toB).to;
+        out = out.update({ filterFrom: from, filterTo: to, filter: () => false, add: scan(doc, from, to), sort: true });
+      });
+      return out;
     };
     this.editorExt.push(
       ViewPlugin.fromClass(
@@ -712,7 +731,8 @@ export default class PowerEditorFixes extends Plugin {
             this.decorations = build(view);
           }
           update(u: ViewUpdate) {
-            if (u.docChanged || u.viewportChanged) this.decorations = build(u.view);
+            if (u.viewportChanged) this.decorations = build(u.view);
+            else if (u.docChanged) this.decorations = patch(this.decorations, u);
           }
         },
         { decorations: (v) => v.decorations }
@@ -733,9 +753,16 @@ function activeCheckboxPlugin() {
     const doc = view.state.doc;
     const lines = new Set<number>();
     for (const r of view.state.selection.ranges) {
-      const a = doc.lineAt(r.from).number;
-      const z = doc.lineAt(r.to).number;
-      for (let n = a; n <= z; n++) lines.add(n);
+      for (const v of view.visibleRanges) {
+        // only lines both selected and on screen: Select All in a long note
+        // must not walk every line
+        const from = Math.max(r.from, v.from);
+        const to = Math.min(r.to, v.to);
+        if (from > to) continue;
+        const a = doc.lineAt(from).number;
+        const z = doc.lineAt(to).number;
+        for (let n = a; n <= z; n++) lines.add(n);
+      }
     }
     for (const n of [...lines].sort((x, y) => x - y)) {
       const line = doc.line(n);
