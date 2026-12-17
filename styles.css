@@ -11,6 +11,14 @@ body.pef-outline-fix.ped-wys .markdown-source-view.mod-cm6 .cm-line .cm-formatti
 /* Power Editor Fixes: fixed styles. The per-bullet rules (icons,
    colours, text looks) are generated from settings at runtime. */
 
+/* Bullets on list items with children. While editing, Power Editor hides the
+   bullet of every item that has nested items (.ped-foldable), meaning the fold
+   arrow to stand in for it, but it keeps that arrow visible with a rule for
+   reading view's class only, so in the editor the item shows nothing. */
+body.pef-parent-bullets .markdown-source-view .HyperMD-list-line.ped-foldable .list-bullet::after {
+  display: block;
+}
+
 /* Mobile toolbar icons (phones and tablets). Obsidian gives mobile buttons
    wide side padding, which leaves no room for the icons in Power Editor's
    narrow toolbar buttons. */

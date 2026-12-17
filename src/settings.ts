@@ -26,6 +26,7 @@ export interface Settings {
   outlineFix: boolean; // make Outline clicks scroll while Power Editor hides heading marks
   mobileIcons: boolean; // fit Power Editor toolbar icons on phones and tablets
   activeCheckbox: boolean; // keep the checkbox drawn on the task line being edited
+  parentBullets: boolean; // keep the bullet on list items that have children
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
   titleHue: string; // the note title at the top of the page
@@ -70,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   outlineFix: true,
   mobileIcons: true,
   activeCheckbox: true,
+  parentBullets: true,
   headingColors: true,
   headingHues: ["blue", "orange", "cyan", "purple", "magenta", "grey"],
   titleHue: "red",

@@ -95,7 +95,7 @@ export default class PowerEditorFixes extends Plugin {
 
   onunload() {
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -117,6 +117,7 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
     if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
     if (typeof this.settings.activeCheckbox !== "boolean") this.settings.activeCheckbox = true;
+    if (typeof this.settings.parentBullets !== "boolean") this.settings.parentBullets = true;
     // colours are Flexoki hue names; older saves held hex codes
     const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
     const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
@@ -155,6 +156,7 @@ export default class PowerEditorFixes extends Plugin {
     document.body.toggleClass("bujo-style-box", s.style === "box");
     document.body.toggleClass("pef-outline-fix", s.outlineFix);
     document.body.toggleClass("pef-mobile-icons", s.mobileIcons);
+    document.body.toggleClass("pef-parent-bullets", s.parentBullets);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });

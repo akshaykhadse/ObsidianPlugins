@@ -4,6 +4,7 @@ An Obsidian plugin with additions and fixes for Power Editor. It replaces "BuJo 
 
 - **Outline fix**: Power Editor hides the `#` of the heading under the cursor with `display: none`, so clicks in the Outline moved the cursor but never scrolled. The plugin keeps the `#` hidden at zero size instead, so Obsidian can find the heading. On by default, can be turned off.
 - **Checkbox while editing**: Power Editor hides a task's `- [ ]` on the line being edited and its replacement checkbox goes missing from the second line clicked on. The plugin draws a checkbox there at the highest precedence. On by default.
+- **Bullets on parent items**: while editing, Power Editor hides the bullet of list items that have children (it means a fold arrow to replace it, but that only shows on hover). The plugin keeps the bullet. On by default.
 - **Mobile toolbar icons**: removes Obsidian's wide mobile button padding so Power Editor's toolbar icons fit on phones and tablets. On by default.
 - **Heading colours**: a colour for the note title and per heading level (H1 to H6), picked per level in settings. On by default.
 

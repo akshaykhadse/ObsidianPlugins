@@ -50,6 +50,16 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Keep the bullet on items that have sub-items")
+      .setDesc("While editing, Power Editor hides the bullet of a list item that has nested items, meaning to show a fold arrow instead, but the arrow only appears on hover. This keeps the bullet; the fold arrow still appears on hover.")
+      .addToggle((t) =>
+        t.setValue(s.parentBullets).onChange((v) => {
+          s.parentBullets = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Fit toolbar icons on phones and tablets")
       .setDesc("Obsidian gives mobile buttons wide side padding, which leaves no room for the icons in Power Editor's narrow toolbar buttons. This removes the padding and keeps the icons at a fixed size.")
       .addToggle((t) =>
