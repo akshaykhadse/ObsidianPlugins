@@ -60,6 +60,28 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Fix the Link button")
+      .setDesc("On current Obsidian, Power Editor's Link button and \"Insert or edit link\" command do nothing, because its Link dialog fails as it opens. This lets the dialog open.")
+      .addToggle((t) =>
+        t.setValue(s.linkFix).onChange((v) => {
+          s.linkFix = v;
+          save();
+          this.plugin.syncLinkFix();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Offer Mermaid as a code block language")
+      .setDesc("Adds Mermaid to Power Editor's Code block menu and its language picker. Obsidian draws a mermaid block as a diagram while the cursor is outside it, and shows its code while you edit it.")
+      .addToggle((t) =>
+        t.setValue(s.mermaidLang).onChange((v) => {
+          s.mermaidLang = v;
+          save();
+          this.plugin.syncCodeLangs();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Fit toolbar icons on phones and tablets")
       .setDesc("Obsidian gives mobile buttons wide side padding, which leaves no room for the icons in Power Editor's narrow toolbar buttons. This removes the padding and keeps the icons at a fixed size.")
       .addToggle((t) =>

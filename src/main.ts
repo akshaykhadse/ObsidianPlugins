@@ -5,6 +5,7 @@ import {
   MarkdownPostProcessorContext,
   MarkdownView,
   Menu,
+  Modal,
   Notice,
   Plugin,
   setIcon,
@@ -72,6 +73,7 @@ export default class PowerEditorFixes extends Plugin {
     this.applyStyles();
     this.addSettingTab(new BujoSettingTab(this.app, this));
 
+    this.syncLinkFix();
     this.rebuildEditorExtension();
     this.registerEditorExtension(this.editorExt);
     this.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
@@ -81,6 +83,7 @@ export default class PowerEditorFixes extends Plugin {
     this.registerDomEvent(document, "contextmenu", (e) => this.onEditorCheckboxMenu(e), { capture: true });
 
     this.app.workspace.onLayoutReady(() => {
+      this.syncCodeLangs();
       this.scanToolbars();
       void this.retireOldPlugins();
     });
@@ -94,6 +97,8 @@ export default class PowerEditorFixes extends Plugin {
   }
 
   onunload() {
+    this.removeCodeLangs();
+    this.restoreModalDoc?.();
     this.styleEl?.remove();
     document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets");
     document.body.style.removeProperty("--bujo-scale");
@@ -118,6 +123,8 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
     if (typeof this.settings.activeCheckbox !== "boolean") this.settings.activeCheckbox = true;
     if (typeof this.settings.parentBullets !== "boolean") this.settings.parentBullets = true;
+    if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
+    if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
     // colours are Flexoki hue names; older saves held hex codes
     const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
     const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
@@ -396,7 +403,63 @@ export default class PowerEditorFixes extends Plugin {
     }
   }
 
+  /* ---------------- Link dialog ----------------
+     Obsidian 1.10 gave every Modal a read-only `doc` (the window's
+     document). Power Editor's Link dialog stores its own `doc` (the note
+     being edited) in its constructor, so it throws and never opens. A
+     setter lets such an assignment keep its value on that one dialog;
+     Obsidian's own modal code reads modalEl.doc, so it is unaffected. */
+
+  private restoreModalDoc: (() => void) | null = null;
+
+  syncLinkFix() {
+    if (!this.settings.linkFix) {
+      this.restoreModalDoc?.();
+      this.restoreModalDoc = null;
+      return;
+    }
+    if (this.restoreModalDoc) return;
+    let owner: object | null = Modal.prototype;
+    while (owner && !Object.getOwnPropertyDescriptor(owner, "doc")) owner = Object.getPrototypeOf(owner);
+    const desc = owner && Object.getOwnPropertyDescriptor(owner, "doc");
+    if (!owner || !desc?.get || desc.set) return;
+    const host = owner;
+    Object.defineProperty(host, "doc", {
+      ...desc,
+      set(this: object, value: unknown) {
+        Object.defineProperty(this, "doc", { value, writable: true, configurable: true, enumerable: true });
+      },
+    });
+    this.restoreModalDoc = () => Object.defineProperty(host, "doc", desc);
+  }
+
+  /* ---------------- extra code block languages ----------------
+     Power Editor keeps its code block languages in a private array that
+     both its "Code block" menu and its language picker read. Its picker
+     filters that array, so a filter call made while the picker opens is
+     where the array can be found; entries pushed into it then show up in
+     both lists and in the block's language label. */
+
+  private codeLangs: { owner: unknown; list: [string, string][] | null } | null = null;
+
+  syncCodeLangs() {
+    const ped = (this.app as any).plugins?.plugins?.powereditor;
+    if (!this.settings.mermaidLang || !ped?.pickLanguageForFence) return this.removeCodeLangs();
+    if (this.codeLangs?.owner !== ped) this.codeLangs = { owner: ped, list: findCodeLangs(ped) };
+    const list = this.codeLangs?.list;
+    if (!list || list.some(([v]) => v === "mermaid")) return;
+    const after = list.findIndex(([v]) => v === "markdown");
+    list.splice(after < 0 ? list.length : after + 1, 0, ["mermaid", "Mermaid"]);
+  }
+
+  removeCodeLangs() {
+    const list = this.codeLangs?.list;
+    const i = list?.findIndex(([v, label]) => v === "mermaid" && label === "Mermaid") ?? -1;
+    if (list && i >= 0) list.splice(i, 1);
+  }
+
   private addToolbarButton(view: MarkdownView) {
+    this.syncCodeLangs();
     if (!this.settings.toolbarButton) return;
     const bar = view.containerEl.querySelector(":scope > .ped-toolbar");
     if (!bar || bar.querySelector(":scope > .bujo-ped-btn")) return;
@@ -668,4 +731,31 @@ function activeCheckboxPlugin() {
     },
     { decorations: (v) => v.decorations }
   );
+}
+
+/** Open Power Editor's language picker on a stand-in one-line note, catch the
+ *  language array its list is filtered from, and close the picker again. */
+function findCodeLangs(ped: any): [string, string][] | null {
+  const proto = Array.prototype as any;
+  const filter = proto.filter;
+  let list: [string, string][] | null = null;
+  proto.filter = function (this: unknown[], ...args: unknown[]) {
+    const first = this[0];
+    if (!list && Array.isArray(first) && first[1] === "Plain text" && this.length > 10) list = this as [string, string][];
+    return filter.apply(this, args);
+  };
+  try {
+    const fake = { getValue: () => "```", getLine: () => "```", focus() {}, replaceRange() {} };
+    ped.pickLanguageForFence(fake, 0);
+  } catch {
+    /* a Power Editor that changed shape: leave its list alone */
+  } finally {
+    proto.filter = filter;
+    try {
+      ped.closeLangPicker?.();
+    } catch {
+      /* nothing open */
+    }
+  }
+  return list;
 }
