@@ -44,6 +44,46 @@ export class BujoSettingTab extends PluginSettingTab {
         })
       );
 
+    new Setting(containerEl)
+      .setName("Colour headings by level")
+      .setDesc("Gives H1 to H6 each their own colour, with a matching shade for dark mode. Defaults are from the Flexoki colour scheme.")
+      .addToggle((t) =>
+        t.setValue(s.headingColors).onChange((v) => {
+          s.headingColors = v;
+          save();
+          this.display();
+        })
+      );
+    if (s.headingColors) {
+      const defaults = cloneDefaults();
+      for (let i = 0; i < 6; i++) {
+        const row = new Setting(containerEl).setName(`H${i + 1}`).setDesc("Light mode, dark mode").setClass("bujo-row-heading");
+        row.addColorPicker((c) =>
+          c.setValue(s.headingLight[i] || defaults.headingLight[i]).onChange((v) => {
+            s.headingLight[i] = v;
+            save();
+          })
+        );
+        row.addColorPicker((c) =>
+          c.setValue(s.headingDark[i] || defaults.headingDark[i]).onChange((v) => {
+            s.headingDark[i] = v;
+            save();
+          })
+        );
+        row.addExtraButton((b) =>
+          b
+            .setIcon("rotate-ccw")
+            .setTooltip("Default colours")
+            .onClick(() => {
+              s.headingLight[i] = defaults.headingLight[i];
+              s.headingDark[i] = defaults.headingDark[i];
+              save();
+              this.display();
+            })
+        );
+      }
+    }
+
     new Setting(containerEl).setName("BuJo bullets").setHeading();
 
     new Setting(containerEl)

@@ -25,6 +25,9 @@ export interface Settings {
   retiredPlugins: string[]; // ids of replaced plugins already turned off
   outlineFix: boolean; // make Outline clicks scroll while Power Editor hides heading marks
   mobileIcons: boolean; // fit Power Editor toolbar icons on phones and tablets
+  headingColors: boolean; // a colour per heading level
+  headingLight: string[]; // H1..H6 in light mode
+  headingDark: string[]; // H1..H6 in dark mode
   markScale: number; // size of the drawn marks, 1 = default
   notePosition: number; // where Note sits among the bullets in the menu (0 = first)
   version: number;
@@ -65,6 +68,10 @@ export const DEFAULT_SETTINGS: Settings = {
   retiredPlugins: [],
   outlineFix: true,
   mobileIcons: true,
+  // Flexoki (stephango.com/flexoki): 600 shades in light mode, 400 in dark
+  headingColors: true,
+  headingLight: ["#205ea6", "#bc5215", "#24837b", "#5e409d", "#a02f6f", "#6f6e69"],
+  headingDark: ["#4385be", "#da702c", "#3aa99f", "#8b7ec8", "#ce5d97", "#878580"],
   markScale: 1,
   notePosition: 2,
   version: 10,

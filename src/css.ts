@@ -84,6 +84,12 @@ export function buildCss(s: Settings): string {
     if (boxes.some((b) => b.includes(":not(:checked)"))) out.push(`body.bujo-pe.bujo-style-box input.task-list-item-checkbox:not(:checked)::after { display: none !important; }`);
   }
 
+  if (s.headingColors) {
+    const vars = (list: string[]) => list.map((c, i) => (c ? `--h${i + 1}-color: ${c};` : "")).join(" ");
+    out.push(`body.bujo-pe.theme-light { ${vars(s.headingLight)} }`);
+    out.push(`body.bujo-pe.theme-dark { ${vars(s.headingDark)} }`);
+  }
+
   for (const g of s.signifiers) {
     if (!g.symbol || !g.color) continue;
     out.push(`body.bujo-pe .bujo-signifier[data-bujo-signifier=${q(g.symbol)}] { color: ${g.color}; }`);

@@ -92,6 +92,10 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
     if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
+    for (const k of ["headingLight", "headingDark"] as const) {
+      const list = Array.isArray(this.settings[k]) ? this.settings[k] : [];
+      this.settings[k] = d[k].map((c, i) => (typeof list[i] === "string" ? list[i] : c));
+    }
     if (!Array.isArray(this.settings.retiredPlugins)) this.settings.retiredPlugins = [];
     delete (this.settings as { oldPluginHandled?: boolean }).oldPluginHandled;
   }
