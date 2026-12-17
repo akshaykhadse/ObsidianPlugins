@@ -13,6 +13,7 @@ import {
 import { Extension, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { buildCss } from "./css";
+import { toHue } from "./palette";
 import { ICONS, iconForAddIcon } from "./icons";
 import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
 import { Bullet, cloneDefaults, NATIVE, Settings, Signifier } from "./settings";
@@ -92,12 +93,15 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
     if (typeof this.settings.mobileIcons !== "boolean") this.settings.mobileIcons = true;
-    if (typeof this.settings.titleLight !== "string") this.settings.titleLight = d.titleLight;
-    if (typeof this.settings.titleDark !== "string") this.settings.titleDark = d.titleDark;
-    for (const k of ["headingLight", "headingDark"] as const) {
-      const list = Array.isArray(this.settings[k]) ? this.settings[k] : [];
-      this.settings[k] = d[k].map((c, i) => (typeof list[i] === "string" ? list[i] : c));
-    }
+    // colours are Flexoki hue names; older saves held hex codes
+    const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
+    const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
+    this.settings.headingHues = d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toHue(hues[i]) : h));
+    const title = old.titleHue ?? old.titleLight;
+    this.settings.titleHue = typeof title === "string" ? toHue(title) : d.titleHue;
+    for (const b of this.settings.bullets) b.color = toHue(b.color);
+    for (const g of this.settings.signifiers) g.color = toHue(g.color);
+    for (const k of ["headingLight", "headingDark", "titleLight", "titleDark"]) delete (this.settings as unknown as Record<string, unknown>)[k];
     if (!Array.isArray(this.settings.retiredPlugins)) this.settings.retiredPlugins = [];
     delete (this.settings as { oldPluginHandled?: boolean }).oldPluginHandled;
   }

@@ -1,4 +1,5 @@
 import { iconMaskUrl } from "./icons";
+import { hueVar, paletteCss } from "./palette";
 import { NATIVE } from "./settings";
 import type { Bullet, Settings, TextLook } from "./settings";
 
@@ -22,7 +23,7 @@ function defaultColor(b: Bullet): string {
 }
 
 export function buildCss(s: Settings): string {
-  const out: string[] = [];
+  const out: string[] = [paletteCss()];
   const boxes: string[] = [];
   const seen = new Set<string>();
 
@@ -38,7 +39,7 @@ export function buildCss(s: Settings): string {
       : `body.bujo-pe input.task-list-item-checkbox[data-task=${q(ch)}]`;
     if (!native) {
       boxes.push(box);
-      out.push(`${box} { --bujo-c: ${b.color || defaultColor(b)}; --bujo-icon: ${iconMaskUrl(b.icon)}; }`);
+      out.push(`${box} { --bujo-c: ${hueVar(b.color) || defaultColor(b)}; --bujo-icon: ${iconMaskUrl(b.icon)}; }`);
     }
 
     // the text of the line
@@ -85,15 +86,14 @@ export function buildCss(s: Settings): string {
   }
 
   if (s.headingColors) {
-    const vars = (list: string[]) => list.map((c, i) => (c ? `--h${i + 1}-color: ${c};` : "")).join(" ");
-    const title = (c: string) => (c ? `--inline-title-color: ${c};` : "");
-    out.push(`body.bujo-pe.theme-light { ${vars(s.headingLight)} ${title(s.titleLight)} }`);
-    out.push(`body.bujo-pe.theme-dark { ${vars(s.headingDark)} ${title(s.titleDark)} }`);
+    const vars = s.headingHues.map((h, i) => (hueVar(h) ? `--h${i + 1}-color: ${hueVar(h)};` : "")).join(" ");
+    const title = hueVar(s.titleHue) ? `--inline-title-color: ${hueVar(s.titleHue)};` : "";
+    out.push(`body.bujo-pe.theme-light, body.bujo-pe.theme-dark { ${vars} ${title} }`);
   }
 
   for (const g of s.signifiers) {
-    if (!g.symbol || !g.color) continue;
-    out.push(`body.bujo-pe .bujo-signifier[data-bujo-signifier=${q(g.symbol)}] { color: ${g.color}; }`);
+    if (!g.symbol || !hueVar(g.color)) continue;
+    out.push(`body.bujo-pe .bujo-signifier[data-bujo-signifier=${q(g.symbol)}] { color: ${hueVar(g.color)}; }`);
   }
   return out.join("\n");
 }

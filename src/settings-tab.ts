@@ -1,6 +1,7 @@
 import { App, ButtonComponent, PluginSettingTab, Setting } from "obsidian";
 import type PowerEditorFixes from "./main";
 import { ICONS } from "./icons";
+import { HUE_OPTIONS } from "./palette";
 import { cloneDefaults, NATIVE, TextLook } from "./settings";
 
 const TEXT_LOOKS: Record<TextLook, string> = {
@@ -22,6 +23,10 @@ export class BujoSettingTab extends PluginSettingTab {
     const save = () => void p.saveSettings();
     containerEl.empty();
     containerEl.addClass("bujo-settings");
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "All colours come from the Flexoki colour scheme, which has a matching shade of each colour for light and dark mode.",
+    });
 
     new Setting(containerEl).setName("Power Editor").setHeading();
     new Setting(containerEl)
@@ -46,7 +51,7 @@ export class BujoSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Colour the title and headings")
-      .setDesc("Gives the note's title and H1 to H6 each their own colour, with a matching shade for dark mode. Defaults are from the Flexoki colour scheme.")
+      .setDesc("Gives the note's title and H1 to H6 each their own colour.")
       .addToggle((t) =>
         t.setValue(s.headingColors).onChange((v) => {
           s.headingColors = v;
@@ -55,57 +60,21 @@ export class BujoSettingTab extends PluginSettingTab {
         })
       );
     if (s.headingColors) {
-      const defaults = cloneDefaults();
-      const trow = new Setting(containerEl).setName("Title").setDesc("Light mode, dark mode").setClass("bujo-row-heading");
-      trow.addColorPicker((c) =>
-        c.setValue(s.titleLight || defaults.titleLight).onChange((v) => {
-          s.titleLight = v;
+      const hueRow = (name: string, value: string, set: (v: string) => void) =>
+        new Setting(containerEl)
+          .setName(name)
+          .setClass("bujo-row-heading")
+          .addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
+      hueRow("Title", s.titleHue, (v) => {
+        s.titleHue = v;
+        save();
+      });
+      s.headingHues.forEach((h, i) =>
+        hueRow(`H${i + 1}`, h, (v) => {
+          s.headingHues[i] = v;
           save();
         })
       );
-      trow.addColorPicker((c) =>
-        c.setValue(s.titleDark || defaults.titleDark).onChange((v) => {
-          s.titleDark = v;
-          save();
-        })
-      );
-      trow.addExtraButton((b) =>
-        b
-          .setIcon("rotate-ccw")
-          .setTooltip("Default colours")
-          .onClick(() => {
-            s.titleLight = defaults.titleLight;
-            s.titleDark = defaults.titleDark;
-            save();
-            this.display();
-          })
-      );
-      for (let i = 0; i < 6; i++) {
-        const row = new Setting(containerEl).setName(`H${i + 1}`).setDesc("Light mode, dark mode").setClass("bujo-row-heading");
-        row.addColorPicker((c) =>
-          c.setValue(s.headingLight[i] || defaults.headingLight[i]).onChange((v) => {
-            s.headingLight[i] = v;
-            save();
-          })
-        );
-        row.addColorPicker((c) =>
-          c.setValue(s.headingDark[i] || defaults.headingDark[i]).onChange((v) => {
-            s.headingDark[i] = v;
-            save();
-          })
-        );
-        row.addExtraButton((b) =>
-          b
-            .setIcon("rotate-ccw")
-            .setTooltip("Default colours")
-            .onClick(() => {
-              s.headingLight[i] = defaults.headingLight[i];
-              s.headingDark[i] = defaults.headingDark[i];
-              save();
-              this.display();
-            })
-        );
-      }
     }
 
     new Setting(containerEl).setName("BuJo bullets").setHeading();
@@ -318,25 +287,9 @@ export class BujoSettingTab extends PluginSettingTab {
       );
   }
 
-  /** Colour picker plus a button that clears back to the theme's colour. */
+  /** A colour from the palette (see palette.ts), shaded for light and dark mode. */
   private colorControl(row: Setting, value: string, set: (v: string) => void) {
-    row.addColorPicker((c) => {
-      c.setValue(value || "#888888");
-      c.onChange((v) => {
-        set(v);
-        row.controlEl.removeClass("bujo-no-color");
-      });
-    });
-    if (!value) row.controlEl.addClass("bujo-no-color");
-    row.addExtraButton((b) =>
-      b
-        .setIcon("rotate-ccw")
-        .setTooltip("Use the theme's colour")
-        .onClick(() => {
-          set("");
-          this.display();
-        })
-    );
+    row.addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
   }
 
   private rowButtons<T>(row: Setting, list: T[], i: number) {

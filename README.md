@@ -4,13 +4,17 @@ An Obsidian plugin with additions and fixes for Power Editor. It replaces "BuJo 
 
 - **Outline fix**: Power Editor hides the `#` of the heading under the cursor with `display: none`, so clicks in the Outline moved the cursor but never scrolled. The plugin keeps the `#` hidden at zero size instead, so Obsidian can find the heading. On by default, can be turned off.
 - **Mobile toolbar icons**: removes Obsidian's wide mobile button padding so Power Editor's toolbar icons fit on phones and tablets. On by default.
-- **Heading colours**: a colour for the note title and per heading level (H1 to H6), with separate light and dark mode shades, editable in settings. Defaults from Flexoki. On by default.
+- **Heading colours**: a colour for the note title and per heading level (H1 to H6), picked per level in settings. On by default.
 
 - **Bullets** are task characters: `- [ ]` task and `- [x]` done stay normal Obsidian checkboxes; `- [o]` event, `- [>]` migrated, `- [<]` scheduled, `- [/]` partly done and `- [-]` dropped are drawn as BuJo marks in reading view and Live Preview, bare or inside the checkbox. Each bullet's character, name, icon, colour and text look, the size of the marks, and where Note sits in the menu can be changed in settings.
 - **Signifiers** are any symbols or emoji, such as ⭐ or 💡. They are marked up in list items and show their name on hover.
 - **Power Editor**: a BuJo button after the Checklist button opens a menu that sets the bullet of the current or selected lines and turns signifiers on or off. Power Editor has no plugin API, so the button is added to its toolbar from outside.
 - Right-clicking a checkbox changes its bullet. Every action is also a command.
 - On first load the plugin turns off the plugins it replaces.
+
+## Colours
+
+Every colour comes from [Flexoki](https://stephango.com/flexoki): light mode uses its 600 shades, dark mode the matching 400 shades (`src/palette.ts`). Settings choose a hue, not a hex code, or "Theme colour".
 
 ## Build
 
