@@ -1,5 +1,5 @@
 import { App, ButtonComponent, PluginSettingTab, Setting } from "obsidian";
-import type BujoPowerEditor from "./main";
+import type PowerEditorFixes from "./main";
 import { ICONS } from "./icons";
 import { cloneDefaults, NATIVE, TextLook } from "./settings";
 
@@ -11,7 +11,7 @@ const TEXT_LOOKS: Record<TextLook, string> = {
 };
 
 export class BujoSettingTab extends PluginSettingTab {
-  constructor(app: App, private plugin: BujoPowerEditor) {
+  constructor(app: App, private plugin: PowerEditorFixes) {
     super(app, plugin);
   }
 
@@ -22,6 +22,19 @@ export class BujoSettingTab extends PluginSettingTab {
     const save = () => void p.saveSettings();
     containerEl.empty();
     containerEl.addClass("bujo-settings");
+
+    new Setting(containerEl).setName("Outline").setHeading();
+    new Setting(containerEl)
+      .setName("Make Outline clicks scroll to the heading")
+      .setDesc("Power Editor hides the # of the heading you are on, and then a click in the Outline moves the cursor but never scrolls. This keeps the # hidden but lets Obsidian find the heading again.")
+      .addToggle((t) =>
+        t.setValue(s.outlineFix).onChange((v) => {
+          s.outlineFix = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl).setName("BuJo bullets").setHeading();
 
     new Setting(containerEl)
       .setName("Bullet look")
@@ -222,9 +235,9 @@ export class BujoSettingTab extends PluginSettingTab {
             }, 4000);
             return;
           }
-          const keep = p.settings.oldPluginHandled;
+          const keep = p.settings.retiredPlugins;
           p.settings = cloneDefaults();
-          p.settings.oldPluginHandled = keep;
+          p.settings.retiredPlugins = keep;
           save();
           this.display();
         })

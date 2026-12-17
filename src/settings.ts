@@ -22,7 +22,8 @@ export interface Settings {
   signifierTooltips: boolean;
   toolbarButton: boolean;
   checkboxMenu: boolean;
-  oldPluginHandled: boolean;
+  retiredPlugins: string[]; // ids of replaced plugins already turned off
+  outlineFix: boolean; // make Outline clicks scroll while Power Editor hides heading marks
   markScale: number; // size of the drawn marks, 1 = default
   notePosition: number; // where Note sits among the bullets in the menu (0 = first)
   version: number;
@@ -60,7 +61,8 @@ export const DEFAULT_SETTINGS: Settings = {
   signifierTooltips: true,
   toolbarButton: true,
   checkboxMenu: true,
-  oldPluginHandled: false,
+  retiredPlugins: [],
+  outlineFix: true,
   markScale: 1,
   notePosition: 2,
   version: 10,

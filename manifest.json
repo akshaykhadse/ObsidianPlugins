@@ -1,9 +1,9 @@
 {
-  "id": "bujo-power-editor",
-  "name": "BuJo for Power Editor",
-  "version": "0.8.1",
+  "id": "power-editor-fixes",
+  "name": "Power Editor Fixes",
+  "version": "1.0.0",
   "minAppVersion": "1.5.0",
-  "description": "Bullet journal bullets and signifiers: draws them in notes and adds a BuJo menu to Power Editor's toolbar. Replaces BuJo Bullets.",
+  "description": "Additions and fixes for Power Editor: bullet journal bullets and signifiers with a BuJo toolbar menu, and Outline clicks that scroll again. Replaces BuJo Bullets and Outline Jump.",
   "author": "Akshay Khadse",
   "isDesktopOnly": false
 }

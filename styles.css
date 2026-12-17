@@ -1,4 +1,14 @@
-/* BuJo for Power Editor: fixed styles. The per-bullet rules (icons,
+/* Outline fix. Power Editor hides the "#" of the heading you are on with
+   display: none. Obsidian then cannot find where that heading is on the
+   screen, so a click in the Outline moves the cursor but never scrolls. This
+   keeps the "#" hidden but gives it a place on the screen. */
+body.pef-outline-fix.ped-wys .markdown-source-view.mod-cm6 .cm-line .cm-formatting-header {
+  display: inline;
+  font-size: 0 !important;
+  letter-spacing: 0;
+}
+
+/* Power Editor Fixes: fixed styles. The per-bullet rules (icons,
    colours, text looks) are generated from settings at runtime. */
 
 /* Signifiers */

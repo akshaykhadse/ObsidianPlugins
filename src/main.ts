@@ -18,12 +18,16 @@ import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierE
 import { Bullet, cloneDefaults, NATIVE, Settings, Signifier } from "./settings";
 import { BujoSettingTab } from "./settings-tab";
 
-const OLD_PLUGIN_ID = "bujo-bullets";
+const OLD_PLUGINS: [string, string][] = [
+  ["bujo-bullets", "BuJo Bullets"],
+  ["bujo-power-editor", "BuJo for Power Editor"],
+  ["outline-jump", "Outline Jump for Power Editor"],
+];
 const LIST_LINE = /^\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])[ \t]/;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export default class BujoPowerEditor extends Plugin {
+export default class PowerEditorFixes extends Plugin {
   settings!: Settings;
   private styleEl: HTMLStyleElement | null = null;
   private editorExt: Extension[] = [];
@@ -54,7 +58,7 @@ export default class BujoPowerEditor extends Plugin {
 
     this.app.workspace.onLayoutReady(() => {
       this.scanToolbars();
-      void this.retireOldPlugin();
+      void this.retireOldPlugins();
     });
     this.registerEvent(this.app.workspace.on("layout-change", () => this.scanToolbars()));
     this.registerEvent(
@@ -67,7 +71,7 @@ export default class BujoPowerEditor extends Plugin {
 
   onunload() {
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -87,6 +91,8 @@ export default class BujoPowerEditor extends Plugin {
     this.settings.signifiers = (this.settings.signifiers ?? []).map((g: Partial<Signifier>) => ({ symbol: "", name: "", color: "", ...g }));
     if (typeof this.settings.markScale !== "number") this.settings.markScale = 1;
     if (typeof this.settings.notePosition !== "number") this.settings.notePosition = 2;
+    if (!Array.isArray(this.settings.retiredPlugins)) this.settings.retiredPlugins = [];
+    delete (this.settings as { oldPluginHandled?: boolean }).oldPluginHandled;
   }
 
   private refreshSoon = debounce(() => this.refresh(), 300, true);
@@ -112,6 +118,7 @@ export default class BujoPowerEditor extends Plugin {
     document.body.addClass("bujo-pe");
     document.body.toggleClass("bujo-style-classic", s.style === "classic");
     document.body.toggleClass("bujo-style-box", s.style === "box");
+    document.body.toggleClass("pef-outline-fix", s.outlineFix);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });
@@ -147,20 +154,29 @@ export default class BujoPowerEditor extends Plugin {
 
   /* ---------------- the old BuJo Bullets plugin ---------------- */
 
-  private async retireOldPlugin() {
-    if (this.settings.oldPluginHandled) return;
+  /** Turn off the plugins this one replaces, once each. */
+  private async retireOldPlugins() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const plugins = (this.app as any).plugins;
-    try {
-      if (plugins?.enabledPlugins?.has(OLD_PLUGIN_ID)) {
-        await plugins.disablePluginAndSave(OLD_PLUGIN_ID);
-        new Notice('BuJo for Power Editor turned off the old "BuJo Bullets" plugin, which it replaces.', 8000);
+    const retired = new Set(this.settings.retiredPlugins);
+    const off: string[] = [];
+    for (const [id, name] of OLD_PLUGINS) {
+      if (retired.has(id)) continue;
+      try {
+        if (plugins?.enabledPlugins?.has(id)) {
+          await plugins.disablePluginAndSave(id);
+          off.push(name);
+        }
+      } catch (e) {
+        console.error(`power-editor-fixes: could not turn off ${id}`, e);
       }
-    } catch (e) {
-      console.error("bujo-power-editor: could not turn off bujo-bullets", e);
+      retired.add(id);
     }
-    this.settings.oldPluginHandled = true;
-    await this.saveData(this.settings);
+    if (off.length) new Notice(`Power Editor Fixes turned off ${off.map((n) => `"${n}"`).join(" and ")}, which it replaces.`, 8000);
+    if (retired.size !== this.settings.retiredPlugins.length) {
+      this.settings.retiredPlugins = [...retired];
+      await this.saveData(this.settings);
+    }
   }
 
   /* ---------------- editing ---------------- */
