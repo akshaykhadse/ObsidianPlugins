@@ -115,7 +115,7 @@ export default class PowerEditorEnhancements extends Plugin {
     this.removeCodeLangs();
     this.restoreModalDoc?.();
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links", "pef-native-hl", "pee-cs-light", "pee-cs-dark");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links", "pef-native-hl", "pee-wysiwyg", "pee-cs-light", "pee-cs-dark");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -185,6 +185,7 @@ export default class PowerEditorEnhancements extends Plugin {
     document.body.toggleClass("pef-parent-bullets", s.parentBullets);
     document.body.toggleClass("pef-links", s.linkFix);
     document.body.toggleClass("pef-native-hl", s.nativeHighlights);
+    document.body.toggleClass("pee-wysiwyg", s.hiddenMarkup);
     document.body.toggleClass("pee-cs-light", !!s.codeSchemeLight);
     document.body.toggleClass("pee-cs-dark", !!s.codeSchemeDark);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));

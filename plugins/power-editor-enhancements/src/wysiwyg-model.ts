@@ -21,7 +21,7 @@ export interface Part {
   to: number;
 }
 
-export type Kind = "strong" | "em" | "strikethrough" | "highlight" | "link" | "wikilink";
+export type Kind = "strong" | "em" | "strikethrough" | "highlight" | "code" | "html" | "link" | "wikilink";
 
 /** A formatted piece of text: open markup, visible content, close markup.
  *  For [text](url) open is "[" and close is "](url)"; for [[target|alias]]
@@ -32,6 +32,26 @@ export interface El {
   close: Part;
   /** Enter inside it may close and reopen it ("[ab](u)" -> "[a](u)" "[b](u)"). */
   split: boolean;
+  /** For kind "html": the tag name, lower case. */
+  tag?: string;
+}
+
+/** What stands before a line's text and makes it a heading, list item or
+ *  quote: "## ", "\t- [ ] ", "> ". Shown as a bullet or checkbox, or not at
+ *  all (a heading); never as characters, so the cursor never goes in it. */
+export interface Prefix {
+  from: number;
+  to: number;
+  indent: Part | null;
+  quotes: Part[];
+  list: Part | null; // the marker and, on a task, its "[ ] "
+  heading: Part | null;
+}
+
+/** Something drawn as one object: an embed, an image, a formula, a rule.
+ *  The cursor passes over it in one step and Backspace removes all of it. */
+export interface Atom extends Part {
+  kind: "embed" | "image" | "math" | "hr";
 }
 
 export interface LineModel {
@@ -40,9 +60,16 @@ export interface LineModel {
   els: El[];
   /** Hidden characters, adjacent ones merged. */
   runs: Part[];
-  /** The hidden "# " of a heading. */
-  header: Part | null;
+  atoms: Atom[];
+  /** Null on a plain line. */
+  prefix: Prefix | null;
+  /** Where the line's text starts: after the prefix. */
+  start: number;
 }
+
+/** HTML tags written around text for a look, which Obsidian draws but opens
+ *  up into source at the cursor. */
+export const HTML_TAGS = new Set(["mark", "u", "span", "sub", "sup", "font", "b", "i", "em", "strong", "s", "del", "ins", "kbd", "small", "big", "abbr", "cite", "q", "var", "samp"]);
 
 const EMPH = ["strong", "em", "strikethrough", "highlight"] as const;
 
@@ -56,7 +83,7 @@ export function hiddenToken(c: Set<string>): boolean {
     c.has("formatting-em") ||
     c.has("formatting-strikethrough") ||
     c.has("formatting-highlight") ||
-    c.has("formatting-header") ||
+    (c.has("formatting-code") && c.has("inline-code")) ||
     c.has("formatting-link") ||
     c.has("formatting-link-string") ||
     (c.has("string") && c.has("url")) ||
@@ -64,15 +91,91 @@ export function hiddenToken(c: Set<string>): boolean {
   );
 }
 
-export function modelLine(toks: Tok[], from: number, to: number): LineModel {
+/** The line's prefix, read off its first tokens. */
+function readPrefix(toks: Tok[], from: number): { prefix: Prefix | null; rest: Tok[] } {
+  const p: Prefix = { from, to: from, indent: null, quotes: [], list: null, heading: null };
+  let i = 0;
+  for (; i < toks.length; i++) {
+    const t = toks[i];
+    if (t.from !== p.to) break;
+    const c = t.cls;
+    if (c.includes("hmd-list-indent") && !p.list && !p.heading) p.indent = p.indent ? { from: p.indent.from, to: t.to } : { from: t.from, to: t.to };
+    else if (c.includes("formatting-quote") && !p.list && !p.heading) p.quotes.push({ from: t.from, to: t.to });
+    else if (c.includes("formatting-list") && !p.list && !p.heading) p.list = { from: t.from, to: t.to };
+    else if (c.includes("formatting-task") && p.list && p.list.to === t.from) {
+      p.list.to = t.to;
+      // the space after "[ ]" opens the text token
+      if (toks[i + 1]?.from === t.to && toks[i + 1].text.startsWith(" ")) p.list.to++;
+      p.to = p.list.to;
+      i++;
+      break;
+    } else if (c.includes("formatting-header") && !p.list && !p.heading) {
+      p.heading = { from: t.from, to: t.to };
+      p.to = t.to;
+      i++;
+      break;
+    } else break;
+    p.to = t.to;
+  }
+  if (!p.list && !p.heading && !p.quotes.length) return { prefix: null, rest: toks };
+  return { prefix: p, rest: toks.filter((t) => t.to > p.to) };
+}
+
+function readAtoms(toks: Tok[]): Atom[] {
+  const atoms: Atom[] = [];
+  let cur: Atom | null = null;
+  for (const t of toks) {
+    const c = t.cls;
+    if (cur) {
+      const glued = t.from === cur.to;
+      if (cur.kind === "embed" && glued) {
+        cur.to = t.to;
+        if (c.includes("formatting-link-end")) cur = null;
+        continue;
+      }
+      if (cur.kind === "math" && !c.includes("math-block")) {
+        cur.to = t.to;
+        if (c.includes("formatting-math-end")) cur = null;
+        continue;
+      }
+      if (cur.kind === "image" && glued && (c.includes("image") || c.includes("formatting-link-string") || (c.includes("string") && c.includes("url")))) {
+        cur.to = t.to;
+        if (t.text === ")") cur = null;
+        continue;
+      }
+      if (cur.kind !== "image") atoms.pop(); // never closed: not an object
+      cur = null;
+    }
+    if (c.includes("formatting-embed")) atoms.push((cur = { kind: "embed", from: t.from, to: t.to }));
+    else if (c.includes("image-marker")) atoms.push((cur = { kind: "image", from: t.from, to: t.to }));
+    else if (c.includes("formatting-math-begin") && !c.includes("math-block")) atoms.push((cur = { kind: "math", from: t.from, to: t.to }));
+    else if (c.includes("hr")) atoms.push({ kind: "hr", from: t.from, to: t.to });
+  }
+  if (cur && cur.kind !== "image") atoms.pop();
+  return atoms;
+}
+
+/** The atom p is strictly inside. */
+export function atomAround(m: LineModel, p: number): Atom | null {
+  return m.atoms.find((a) => a.from < p && p < a.to) ?? null;
+}
+
+export function modelLine(all: Tok[], from: number, to: number): LineModel {
+  const { prefix, rest } = readPrefix(all, from);
+  const start = prefix ? prefix.to : from;
+  const atoms = readAtoms(rest);
+  const toks = atoms.length ? rest.filter((t) => !atoms.some((a) => a.from <= t.from && t.to <= a.to)) : rest;
   const els: El[] = [];
   const hidden: Part[] = [];
-  let header: Part | null = null;
   const open: Partial<Record<(typeof EMPH)[number], Part>> = {};
   let mdOpen: Part | null = null;
   let mdClose: Part | null = null;
   let wlOpen: Part | null = null;
   let wlAlias = false;
+  let codeOpen: Part | null = null;
+  // HTML: the tag being read, and the open tags waiting for their close
+  let tag: { from: number; closing: boolean; name: string } | null = null;
+  const tags: { name: string; part: Part }[] = [];
 
   const finishMd = () => {
     if (mdOpen && mdClose) els.push({ kind: "link", open: mdOpen, close: mdClose, split: true });
@@ -81,7 +184,42 @@ export function modelLine(toks: Tok[], from: number, to: number): LineModel {
 
   for (const t of toks) {
     const c = new Set(t.cls);
-    if (hiddenToken(c)) hidden.push({ from: t.from, to: t.to });
+    if (hiddenToken(c)) hidden.push({ from: Math.max(t.from, start), to: t.to });
+
+    // <tag attr="..."> ... </tag>
+    if (tag) {
+      if (c.has("tag") && !c.has("bracket") && !tag.name) tag.name = t.text.toLowerCase();
+      if (c.has("bracket") && t.text.endsWith(">")) {
+        const part = { from: tag.from, to: t.to };
+        if (t.text === ">" && HTML_TAGS.has(tag.name)) {
+          if (!tag.closing) tags.push({ name: tag.name, part });
+          else {
+            let k = tags.length - 1;
+            while (k >= 0 && tags[k].name !== tag.name) k--;
+            if (k >= 0) {
+              els.push({ kind: "html", open: tags[k].part, close: part, split: true, tag: tag.name });
+              hidden.push(tags[k].part, part);
+              tags.length = k;
+            }
+          }
+        }
+        tag = null;
+      }
+      continue;
+    }
+    if (c.has("bracket") && c.has("tag") && (t.text === "<" || t.text === "</")) {
+      tag = { from: t.from, closing: t.text === "</", name: "" };
+      continue;
+    }
+
+    // `code`
+    if (c.has("formatting-code") && c.has("inline-code")) {
+      if (codeOpen) {
+        els.push({ kind: "code", open: codeOpen, close: { from: t.from, to: t.to }, split: true });
+        codeOpen = null;
+      } else codeOpen = { from: t.from, to: t.to };
+      continue;
+    }
 
     // "](url)": the "(", url and ")" right after "]" belong to the close
     if (mdClose) {
@@ -90,12 +228,6 @@ export function modelLine(toks: Tok[], from: number, to: number): LineModel {
         continue;
       }
       finishMd();
-    }
-    if (c.has("formatting-embed") || c.has("hmd-embed")) continue;
-
-    if (c.has("formatting-header")) {
-      if (t.from === from) header = { from: t.from, to: t.to };
-      continue;
     }
 
     // [[target]] and [[target|alias]]
@@ -159,7 +291,7 @@ export function modelLine(toks: Tok[], from: number, to: number): LineModel {
     if (last && last.to >= h.from) last.to = Math.max(last.to, h.to);
     else runs.push({ ...h });
   }
-  return { from, to, els, runs, header };
+  return { from, to, els, runs, atoms, prefix, start };
 }
 
 export const isLink = (e: El) => e.kind === "link" || e.kind === "wikilink";
@@ -178,7 +310,7 @@ export function runAt(m: LineModel, p: number): Part | null {
  *  grow the link. bias 1: it belongs to the text after: stand after bold's
  *  opening "**" but before a link's "[". */
 export function canonical(m: LineModel, run: Part, bias: -1 | 1): number {
-  if (run.from === m.from) bias = 1; // no text before it on the line
+  if (run.from <= m.start) bias = 1; // no text before it on the line
   else if (run.to === m.to) bias = -1; // none after it
   if (bias < 0) {
     let cur = run.from;
@@ -243,22 +375,6 @@ export function prepareEnter(m: LineModel, p: number, text: (from: number, to: n
   return { cursor: q + closes.length, change: { from: q, insert: closes + opens } };
 }
 
-/** Grow a deletion of [from, to) so that removing the last visible
- *  character of an element removes the element's markup too. */
-export function growEmpty(m: LineModel, from: number, to: number): Part {
-  for (let again = true; again; ) {
-    again = false;
-    for (const e of m.els) {
-      if (e.open.to >= from && e.close.from <= to && (e.open.from < from || e.close.to > to)) {
-        from = Math.min(from, e.open.from);
-        to = Math.max(to, e.close.to);
-        again = true;
-      }
-    }
-  }
-  return { from, to };
-}
-
 /** A deletion of [from, to) (a selection being deleted or typed over) that
  *  leaves the markup of elements it only partly covers, so "[ab](u)" with
  *  "b](u" selected becomes "[a](u)", not "[a)". Elements it covers
@@ -281,8 +397,6 @@ export function repairDelete(models: LineModel[], from: number, to: number, inse
       if (contentGone && !inserting) drop.push(e.open, e.close);
       else keep.push(...parts);
     }
-    // a heading stays a heading when its first characters are deleted
-    if (m.header && from >= m.header.from && from < m.header.to + 1 && to > m.header.to && to <= m.to) keep.push(m.header);
   }
   if (!keep.length && !drop.length) return null;
   const isKept = (x: Part) => keep.some((k) => k.from === x.from && k.to === x.to);

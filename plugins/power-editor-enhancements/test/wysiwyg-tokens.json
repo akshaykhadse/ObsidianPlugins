@@ -462,5 +462,495 @@
                 "text": "**"
             }
         ]
+    },
+    {
+        "text": "- [ ] task **b**",
+        "toks": [
+            {
+                "from": 0,
+                "to": 2,
+                "cls": [
+                    "formatting",
+                    "formatting-list",
+                    "formatting-list-ul",
+                    "list-1"
+                ],
+                "text": "- "
+            },
+            {
+                "from": 2,
+                "to": 5,
+                "cls": [
+                    "formatting",
+                    "formatting-task",
+                    "meta"
+                ],
+                "text": "[ ]"
+            },
+            {
+                "from": 5,
+                "to": 11,
+                "cls": [
+                    "list-1"
+                ],
+                "text": " task "
+            },
+            {
+                "from": 11,
+                "to": 13,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "list-1",
+                    "strong"
+                ],
+                "text": "**"
+            },
+            {
+                "from": 13,
+                "to": 14,
+                "cls": [
+                    "list-1",
+                    "strong"
+                ],
+                "text": "b"
+            },
+            {
+                "from": 14,
+                "to": 16,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "formatting-strong-end",
+                    "list-1",
+                    "strong"
+                ],
+                "text": "**"
+            }
+        ]
+    },
+    {
+        "text": "A <u>under</u> <span style=\"color:red\">red</span> <mark class=\"x\">mk</mark> `code` e",
+        "toks": [
+            {
+                "from": 2,
+                "to": 3,
+                "cls": [
+                    "bracket",
+                    "hmd-html-begin",
+                    "tag"
+                ],
+                "text": "<"
+            },
+            {
+                "from": 3,
+                "to": 4,
+                "cls": [
+                    "tag"
+                ],
+                "text": "u"
+            },
+            {
+                "from": 4,
+                "to": 5,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 10,
+                "to": 12,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": "</"
+            },
+            {
+                "from": 12,
+                "to": 13,
+                "cls": [
+                    "tag"
+                ],
+                "text": "u"
+            },
+            {
+                "from": 13,
+                "to": 14,
+                "cls": [
+                    "bracket",
+                    "hmd-html-end",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 15,
+                "to": 16,
+                "cls": [
+                    "bracket",
+                    "hmd-html-begin",
+                    "tag"
+                ],
+                "text": "<"
+            },
+            {
+                "from": 16,
+                "to": 20,
+                "cls": [
+                    "tag"
+                ],
+                "text": "span"
+            },
+            {
+                "from": 21,
+                "to": 26,
+                "cls": [
+                    "attribute"
+                ],
+                "text": "style"
+            },
+            {
+                "from": 27,
+                "to": 38,
+                "cls": [
+                    "string"
+                ],
+                "text": "\"color:red\""
+            },
+            {
+                "from": 38,
+                "to": 39,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 42,
+                "to": 44,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": "</"
+            },
+            {
+                "from": 44,
+                "to": 48,
+                "cls": [
+                    "tag"
+                ],
+                "text": "span"
+            },
+            {
+                "from": 48,
+                "to": 49,
+                "cls": [
+                    "bracket",
+                    "hmd-html-end",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 50,
+                "to": 51,
+                "cls": [
+                    "bracket",
+                    "hmd-html-begin",
+                    "tag"
+                ],
+                "text": "<"
+            },
+            {
+                "from": 51,
+                "to": 55,
+                "cls": [
+                    "tag"
+                ],
+                "text": "mark"
+            },
+            {
+                "from": 56,
+                "to": 61,
+                "cls": [
+                    "attribute"
+                ],
+                "text": "class"
+            },
+            {
+                "from": 62,
+                "to": 65,
+                "cls": [
+                    "string"
+                ],
+                "text": "\"x\""
+            },
+            {
+                "from": 65,
+                "to": 66,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 68,
+                "to": 70,
+                "cls": [
+                    "bracket",
+                    "tag"
+                ],
+                "text": "</"
+            },
+            {
+                "from": 70,
+                "to": 74,
+                "cls": [
+                    "tag"
+                ],
+                "text": "mark"
+            },
+            {
+                "from": 74,
+                "to": 75,
+                "cls": [
+                    "bracket",
+                    "hmd-html-end",
+                    "tag"
+                ],
+                "text": ">"
+            },
+            {
+                "from": 76,
+                "to": 77,
+                "cls": [
+                    "formatting",
+                    "formatting-code",
+                    "inline-code"
+                ],
+                "text": "`"
+            },
+            {
+                "from": 77,
+                "to": 81,
+                "cls": [
+                    "inline-code"
+                ],
+                "text": "code"
+            },
+            {
+                "from": 81,
+                "to": 82,
+                "cls": [
+                    "formatting",
+                    "formatting-code",
+                    "formatting-code-end",
+                    "inline-code"
+                ],
+                "text": "`"
+            }
+        ]
+    },
+    {
+        "text": "t ![[pic.png|50]] ![alt](pic.png) $x^2$ z",
+        "toks": [
+            {
+                "from": 2,
+                "to": 5,
+                "cls": [
+                    "formatting-embed",
+                    "formatting-link",
+                    "formatting-link-start"
+                ],
+                "text": "![["
+            },
+            {
+                "from": 5,
+                "to": 12,
+                "cls": [
+                    "hmd-embed",
+                    "hmd-internal-link",
+                    "link-has-alias"
+                ],
+                "text": "pic.png"
+            },
+            {
+                "from": 12,
+                "to": 13,
+                "cls": [
+                    "hmd-embed",
+                    "hmd-internal-link",
+                    "link-alias-pipe"
+                ],
+                "text": "|"
+            },
+            {
+                "from": 13,
+                "to": 15,
+                "cls": [
+                    "hmd-embed",
+                    "hmd-internal-link",
+                    "link-alias"
+                ],
+                "text": "50"
+            },
+            {
+                "from": 15,
+                "to": 17,
+                "cls": [
+                    "formatting-link",
+                    "formatting-link-end"
+                ],
+                "text": "]]"
+            },
+            {
+                "from": 18,
+                "to": 19,
+                "cls": [
+                    "formatting",
+                    "formatting-image",
+                    "image",
+                    "image-marker"
+                ],
+                "text": "!"
+            },
+            {
+                "from": 19,
+                "to": 20,
+                "cls": [
+                    "formatting",
+                    "formatting-image",
+                    "image",
+                    "image-alt-text",
+                    "link"
+                ],
+                "text": "["
+            },
+            {
+                "from": 20,
+                "to": 23,
+                "cls": [
+                    "image",
+                    "image-alt-text",
+                    "link"
+                ],
+                "text": "alt"
+            },
+            {
+                "from": 23,
+                "to": 24,
+                "cls": [
+                    "formatting",
+                    "formatting-image",
+                    "image",
+                    "image-alt-text",
+                    "link"
+                ],
+                "text": "]"
+            },
+            {
+                "from": 24,
+                "to": 25,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "string",
+                    "url"
+                ],
+                "text": "("
+            },
+            {
+                "from": 25,
+                "to": 32,
+                "cls": [
+                    "string",
+                    "url"
+                ],
+                "text": "pic.png"
+            },
+            {
+                "from": 32,
+                "to": 33,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "string",
+                    "url"
+                ],
+                "text": ")"
+            },
+            {
+                "from": 34,
+                "to": 35,
+                "cls": [
+                    "formatting",
+                    "formatting-math",
+                    "formatting-math-begin",
+                    "keyword",
+                    "math"
+                ],
+                "text": "$"
+            },
+            {
+                "from": 35,
+                "to": 36,
+                "cls": [
+                    "math",
+                    "variable-2"
+                ],
+                "text": "x"
+            },
+            {
+                "from": 36,
+                "to": 37,
+                "cls": [
+                    "math",
+                    "tag"
+                ],
+                "text": "^"
+            },
+            {
+                "from": 37,
+                "to": 38,
+                "cls": [
+                    "math",
+                    "number"
+                ],
+                "text": "2"
+            },
+            {
+                "from": 38,
+                "to": 39,
+                "cls": [
+                    "formatting",
+                    "formatting-math",
+                    "formatting-math-end",
+                    "keyword",
+                    "math",
+                    "math-"
+                ],
+                "text": "$"
+            }
+        ]
+    },
+    {
+        "text": "---",
+        "toks": [
+            {
+                "from": 0,
+                "to": 3,
+                "cls": [
+                    "def",
+                    "hmd-frontmatter"
+                ],
+                "text": "---"
+            }
+        ]
     }
 ]

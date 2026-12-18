@@ -119,8 +119,8 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Edit around hidden formatting")
-      .setDesc("Power Editor hides link addresses, brackets, ** and the like even where you type, but they are still in the note. On: the cursor never stops inside them, so Enter at the end of a link starts a clean new line, Enter inside a link or bold text splits it into two, Backspace and Delete remove the character you see, removing a link's last character removes the link, and deleting part of a link keeps the rest working. Backspace at the start of a heading makes it plain text.")
+      .setName("True WYSIWYG editing")
+      .setDesc("Only text you can see is edited; formatting is a property of that text. The cursor never goes inside hidden link addresses, **, heading marks or HTML tags, Backspace and Delete remove the character you see, Enter never cuts a link in two, and Backspace at the start of a list item removes its bullet. HTML such as <mark> and <u>, inline code, embeds, images, formulas and rules no longer open into source when the cursor reaches them.")
       .addToggle((t) =>
         t.setValue(s.hiddenMarkup).onChange((v) => {
           s.hiddenMarkup = v;

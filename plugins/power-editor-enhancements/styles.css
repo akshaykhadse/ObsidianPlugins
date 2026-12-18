@@ -73,6 +73,31 @@ body.pef-native-hl.ped-wys .markdown-source-view.mod-cm6 .cm-highlight-color-wid
   display: none;
 }
 
+/* True WYSIWYG: inline code's backticks and the tags of HTML such as
+   <mark>text</mark> stay hidden at the cursor too, like Power Editor's own
+   hidden marks. Zero size, not display: none, so the caret has a place. */
+body.pee-wysiwyg.ped-wys .markdown-source-view.mod-cm6.is-live-preview .cm-formatting-code.cm-inline-code,
+body.pee-wysiwyg.ped-wys .markdown-source-view.mod-cm6.is-live-preview :is(.pee-hidden, .pee-hidden *) {
+  font-size: 0 !important;
+  letter-spacing: 0;
+}
+
+/* True WYSIWYG: an embed or image stays just the embed or image with the
+   cursor beside it: the note name and image address in its source take no
+   room. */
+body.pee-wysiwyg.ped-wys .markdown-source-view.mod-cm6.is-live-preview :is(.cm-hmd-embed, .cm-formatting-image, .cm-image-alt-text, .cm-image-marker) {
+  font-size: 0 !important;
+  letter-spacing: 0;
+}
+
+/* A horizontal rule stays a rule on the line the cursor is on. */
+body.pee-wysiwyg.ped-wys .markdown-source-view.mod-cm6.is-live-preview .cm-line .cm-hr {
+  color: transparent;
+  background: linear-gradient(var(--hr-color, var(--background-modifier-border)), var(--hr-color, var(--background-modifier-border))) center / 100% var(--hr-thickness, 2px) no-repeat;
+  display: inline-block;
+  width: 100%;
+}
+
 /* Signifiers */
 body.bujo-pe .bujo-signifier {
   font-weight: var(--font-semibold);
