@@ -88,6 +88,8 @@ export default class PowerEditorEnhancements extends Plugin {
 
     // "Remove embed" on an embed's right-click menu
     this.registerDomEvent(document, "contextmenu", (e) => this.onEmbedMenu(e), { capture: true });
+    // a click on an embed leaves it collapsed
+    this.registerDomEvent(document, "click", (e) => this.onEmbedClick(e));
 
     // right-click on a checkbox in Live Preview / Power Editor's live checkboxes
     this.registerDomEvent(document, "contextmenu", (e) => this.onEditorCheckboxMenu(e), { capture: true });
@@ -499,6 +501,22 @@ export default class PowerEditorEnhancements extends Plugin {
         else delete ped[k];
       }
     };
+  }
+
+  /** Obsidian selects an embed's source a moment after a click on it, which
+   *  shows the note's name beside the embed (a block embed even moves down a
+   *  line for it). It checks defaultPrevented first, so marking the click
+   *  stops that and nothing else: links, checkboxes and buttons inside the
+   *  embed keep their click, and Power Editor's image bar still opens. */
+  private onEmbedClick(e: MouseEvent) {
+    if (!this.settings.linkFix || e.defaultPrevented || e.button !== 0 || e.shiftKey) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const embed = t.closest(".cm-content .internal-embed");
+    if (!embed) return;
+    const own = t.closest("a, button, input, label, select, textarea, [contenteditable=true], .interactive-child");
+    if (own && embed.contains(own)) return;
+    e.preventDefault();
   }
 
   /** Right-click on an embed in the editor (a note, block, drawing, image
