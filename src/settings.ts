@@ -85,7 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   titleHue: "red",
   markScale: 1,
   notePosition: 2,
-  version: 11,
+  version: 12,
 };
 
 export function cloneDefaults(): Settings {
