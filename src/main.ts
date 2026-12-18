@@ -14,6 +14,7 @@ import {
 import { Extension, Prec, Range, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
+import { EmptyFolderCleaner, EmptyFoldersModal } from "./empty-folders";
 import { toHue } from "./palette";
 import { applyNativeHighlight, emojiForHex, markToNativeFilter, openNativePopover, withoutNonNativeItems } from "./highlights";
 import { ICONS, iconForAddIcon } from "./icons";
@@ -59,6 +60,7 @@ export default class PowerEditorFixes extends Plugin {
   private editorExt: Extension[] = [];
   private barObservers = new Map<HTMLElement, MutationObserver>(); // view container -> watcher
   private checklistObservers = new Map<Element, MutationObserver>(); // Checklist button -> watcher
+  private folderCleaner = new EmptyFolderCleaner(this.app, () => this.settings.removeEmptiedFolders);
 
   async onload() {
     await this.loadSettings();
@@ -79,6 +81,16 @@ export default class PowerEditorFixes extends Plugin {
     this.registerEditorExtension(this.editorExt);
     this.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
     this.registerCommands();
+
+    // remove folders that deletes or moves (such as a sync) left empty
+    this.registerEvent(this.app.vault.on("delete", (f) => this.folderCleaner.onDelete(f)));
+    this.registerEvent(this.app.vault.on("rename", (f, old) => this.folderCleaner.onRename(f, old)));
+    this.register(() => this.folderCleaner.cancel());
+    this.addCommand({
+      id: "remove-empty-folders",
+      name: "Remove empty folders…",
+      callback: () => new EmptyFoldersModal(this.app).open(),
+    });
 
     // "Remove link" on a link's right-click menu
     this.registerDomEvent(document, "mousedown", (e) => (this.lastPress = { x: e.clientX, y: e.clientY }), { capture: true });
@@ -135,6 +147,7 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
     if (typeof this.settings.nativeHighlights !== "boolean") this.settings.nativeHighlights = true;
     if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
+    if (typeof this.settings.removeEmptiedFolders !== "boolean") this.settings.removeEmptiedFolders = true;
     // colours are Flexoki hue names; older saves held hex codes
     const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
     const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
