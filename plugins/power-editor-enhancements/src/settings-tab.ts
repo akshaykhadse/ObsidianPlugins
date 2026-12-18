@@ -139,6 +139,16 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Compact code blocks")
+      .setDesc("Power Editor gives a code block an empty row above the code, for the language and Copy buttons, and another below. This shrinks both to a thin edge and puts the buttons over the top right corner of the code. A block with a name keeps its bar.")
+      .addToggle((t) =>
+        t.setValue(s.compactCode).onChange((v) => {
+          s.compactCode = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Offer Mermaid as a code block language")
       .setDesc("Adds Mermaid to Power Editor's Code block menu and its language picker. Obsidian draws a mermaid block as a diagram while the cursor is outside it, and shows its code while you edit it.")
       .addToggle((t) =>

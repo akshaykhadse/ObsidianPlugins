@@ -98,6 +98,36 @@ body.pee-wysiwyg.ped-wys .markdown-source-view.mod-cm6.is-live-preview .cm-line 
   width: 100%;
 }
 
+/* Compact code blocks. Power Editor gives the opening and closing fence a
+   full row each: an empty bar above the code for the language and Copy
+   buttons, and an empty row below. Here both shrink to a thin edge and the
+   buttons sit over the top right corner of the code. A block with a name
+   keeps its bar, and so does a fence while the cursor is on it. */
+body.pee-compact-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-codeblock-end:not(.cm-active),
+body.pee-compact-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.ped-cb-head:not(.cm-active):not(:has(.ped-cb-file:not(.is-empty))) {
+  min-height: 0;
+  height: 7px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 0;
+  font-size: 0;
+  border-bottom-width: 0;
+  overflow: visible;
+}
+body.pee-compact-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-codeblock-end:not(.cm-active) {
+  border-bottom-width: 1px;
+}
+body.pee-compact-code.ped-cbt .markdown-source-view.mod-cm6.is-live-preview .cm-line.ped-cb-head:not(.cm-active):not(:has(.ped-cb-file:not(.is-empty))) {
+  background: var(--pedc-bg);
+}
+body.pee-compact-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.ped-cb-head:not(.cm-active):not(:has(.ped-cb-file:not(.is-empty))) :is(.ped-cb-lang, .ped-cb-copy) {
+  top: 6px;
+  z-index: 1;
+}
+body.pee-compact-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.ped-cb-head:not(.cm-active):not(:has(.ped-cb-file:not(.is-empty))) .ped-cb-file {
+  display: none;
+}
+
 /* Signifiers */
 body.bujo-pe .bujo-signifier {
   font-weight: var(--font-semibold);
