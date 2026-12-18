@@ -177,13 +177,6 @@ function enter(view: EditorView): boolean {
     return true;
   }
   const prep = prepareEnter(m, p, (a, b) => state.sliceDoc(a, b)) ?? { cursor: p };
-  // Enter drops the spaces after the cursor, so joining the lines again
-  // would lose them. They stay, at the end of the first line.
-  if (!prep.change) {
-    let q = prep.cursor;
-    while (q < line.to && /[ \t]/.test(state.sliceDoc(q, q + 1))) q++;
-    if (q < line.to) prep.cursor = q;
-  }
   if (!prep.change && prep.cursor === p) return false;
   // no "select" event: the cursor is placed on purpose
   view.dispatch(prep.change ? { changes: prep.change, selection: { anchor: prep.cursor }, userEvent: "input" } : { selection: { anchor: prep.cursor }, annotations: settled.of(true) });
@@ -345,6 +338,16 @@ const visibleEdits = EditorState.transactionFilter.of((tr) => {
   to -= suf;
   insert = insert.slice(pre, insert.length - suf);
   if (to <= from) return tr;
+  if (insert.includes("\n") && /^[ \t]+$/.test(state.sliceDoc(from, to))) {
+    // Enter drops the spaces after the cursor. As in any editor, the line
+    // breaks where the cursor is and the spaces start the new line.
+    return {
+      changes: { from, insert },
+      selection: { anchor: from + insert.length },
+      scrollIntoView: true,
+      annotations: [settled.of(true), Transaction.userEvent.of(tr.annotation(Transaction.userEvent) ?? "input")],
+    };
+  }
   const head = state.selection.main.head;
   const dir: -1 | 0 | 1 = !state.selection.main.empty || insert ? 0 : tr.isUserEvent("delete.forward") ? 1 : tr.isUserEvent("delete.backward") || head >= to ? -1 : 1;
   const plan = planDelete(state, from, to, dir, insert.length > 0);
