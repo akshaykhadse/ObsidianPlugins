@@ -99,3 +99,21 @@ body.bujo-pe .bujo-signifier {
   width: 4.5em;
   text-align: center;
 }
+
+/* Code block colour scheme preview in settings. The colours come from the
+   --pee-cs-* variables set on the element itself. */
+.pee-cs-preview {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--pee-cs-border);
+  background: var(--pee-cs-bg);
+  color: var(--pee-cs-fg);
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+  user-select: text;
+}
+.pee-cs-preview span[style*="comment"] { font-style: italic; }
