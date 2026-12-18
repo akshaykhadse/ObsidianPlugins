@@ -107,7 +107,7 @@ async function removeIfEmpty(app: App, path: string): Promise<boolean> {
     await removeEmptyDir(app, folder);
     return true;
   } catch (e) {
-    console.warn("Power Editor Fixes: could not remove empty folder", path, e);
+    console.warn("Power Connect Enhancements: could not remove empty folder", path, e);
     return false;
   }
 }
@@ -142,9 +142,9 @@ export class EmptyFoldersModal extends Modal {
     });
     const picked = new Set<TFolder>();
     const boxes: HTMLInputElement[] = [];
-    const list = contentEl.createDiv({ cls: "pef-empty-folders" });
+    const list = contentEl.createDiv({ cls: "pce-empty-folders" });
     for (const f of [...folders].sort((a, b) => a.path.localeCompare(b.path))) {
-      const row = list.createEl("label", { cls: "pef-empty-folder" });
+      const row = list.createEl("label", { cls: "pce-empty-folder" });
       const box = row.createEl("input", { attr: { type: "checkbox" } });
       row.createSpan({ text: f.path });
       box.addEventListener("change", () => (box.checked ? picked.add(f) : picked.delete(f)));

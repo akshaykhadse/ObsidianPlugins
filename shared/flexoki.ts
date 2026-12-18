@@ -1,4 +1,4 @@
-/* Every colour the plugin applies comes from Flexoki (stephango.com/flexoki),
+/* Every colour these plugins apply comes from Flexoki (stephango.com/flexoki),
    which is built to read well on light and dark backgrounds: light mode uses
    its 600 shades and dark mode the matching 400 shades, so a hue keeps its
    identity in both. "" means the theme's own colour. */
@@ -29,13 +29,15 @@ export function toHue(v: unknown): string {
   return "";
 }
 
-/** CSS colour for a hue that follows light and dark mode. */
-export const hueVar = (hue: string) => (FLEXOKI[hue] ? `var(--pef-${hue})` : "");
+/** CSS colour for a hue that follows light and dark mode. Each plugin
+ *  defines the variables under its own prefix (see paletteCss). */
+export const hueVar = (hue: string, prefix: string) => (FLEXOKI[hue] ? `var(--${prefix}-${hue})` : "");
 
-export function paletteCss(): string {
+/** The palette as CSS variables --<prefix>-<hue>, set while <body> has bodyClass. */
+export function paletteCss(prefix: string, bodyClass: string): string {
   const set = (mode: "light" | "dark") =>
     Object.entries(FLEXOKI)
-      .map(([k, c]) => `--pef-${k}: ${c[mode]};`)
+      .map(([k, c]) => `--${prefix}-${k}: ${c[mode]};`)
       .join(" ");
-  return `body.bujo-pe.theme-light { ${set("light")} }\nbody.bujo-pe.theme-dark { ${set("dark")} }`;
+  return `body.${bodyClass}.theme-light { ${set("light")} }\nbody.${bodyClass}.theme-dark { ${set("dark")} }`;
 }

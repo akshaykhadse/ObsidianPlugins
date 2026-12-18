@@ -1,0 +1,22 @@
+{
+  "name": "obsidian-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Akshay's Obsidian plugins: PDF Ink, Power Editor Enhancements, Power Connect Enhancements and Obsidian Enhancements",
+  "scripts": {
+    "setup": "npm install && npm --prefix plugins/pdf-ink install",
+    "build": "tsc -p . && node scripts/build.mjs && npm --prefix plugins/pdf-ink run build && node scripts/build.mjs --collect-pdf-ink",
+    "build:small": "tsc -p . && node scripts/build.mjs",
+    "typecheck": "tsc -p .",
+    "test": "esbuild plugins/power-editor-enhancements/src/lines.ts --format=esm --outdir=dist-test --log-level=warning && node plugins/power-editor-enhancements/test/lines.test.mjs",
+    "test:pdf-ink": "npm --prefix plugins/pdf-ink test"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.13",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.0.2"
+  }
+}

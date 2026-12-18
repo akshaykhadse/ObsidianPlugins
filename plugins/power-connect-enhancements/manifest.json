@@ -1,0 +1,10 @@
+{
+  "id": "power-connect-enhancements",
+  "name": "Power Connect Enhancements",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Fixes for syncing with Power Connect: removes folders that a sync's deletes or moves leave empty, and a command to clear empty folders already left behind.",
+  "author": "Akshay Khadse",
+  "authorUrl": "https://github.com/akshaykhadse",
+  "isDesktopOnly": false
+}

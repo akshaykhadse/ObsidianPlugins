@@ -1,7 +1,7 @@
 import { App, ButtonComponent, PluginSettingTab, Setting } from "obsidian";
-import type PowerEditorFixes from "./main";
+import type PowerEditorEnhancements from "./main";
 import { ICONS } from "./icons";
-import { HUE_OPTIONS } from "./palette";
+import { HUE_OPTIONS } from "../../../shared/flexoki";
 import { cloneDefaults, NATIVE, TextLook } from "./settings";
 
 const TEXT_LOOKS: Record<TextLook, string> = {
@@ -12,7 +12,7 @@ const TEXT_LOOKS: Record<TextLook, string> = {
 };
 
 export class BujoSettingTab extends PluginSettingTab {
-  constructor(app: App, private plugin: PowerEditorFixes) {
+  constructor(app: App, private plugin: PowerEditorEnhancements) {
     super(app, plugin);
   }
 
@@ -97,45 +97,6 @@ export class BujoSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(s.mobileIcons).onChange((v) => {
           s.mobileIcons = v;
-          save();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName("Colour the title and headings")
-      .setDesc("Gives the note's title and H1 to H6 each their own colour.")
-      .addToggle((t) =>
-        t.setValue(s.headingColors).onChange((v) => {
-          s.headingColors = v;
-          save();
-          this.display();
-        })
-      );
-    if (s.headingColors) {
-      const hueRow = (name: string, value: string, set: (v: string) => void) =>
-        new Setting(containerEl)
-          .setName(name)
-          .setClass("bujo-row-heading")
-          .addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
-      hueRow("Title", s.titleHue, (v) => {
-        s.titleHue = v;
-        save();
-      });
-      s.headingHues.forEach((h, i) =>
-        hueRow(`H${i + 1}`, h, (v) => {
-          s.headingHues[i] = v;
-          save();
-        })
-      );
-    }
-
-    new Setting(containerEl).setName("Vault").setHeading();
-    new Setting(containerEl)
-      .setName("Remove folders that deletes or moves leave empty")
-      .setDesc("Sync plugins such as Power Connect sync only files, so a folder deleted or moved on another device stays behind here, empty. This removes a folder a couple of seconds after the last file or folder in it is deleted or moved out, here or by a sync, and then its parent if that is now empty too. Empty folders you create are left alone until something inside them is deleted or moved. For folders already left behind, use the command \"Remove empty folders…\".")
-      .addToggle((t) =>
-        t.setValue(s.removeEmptiedFolders).onChange((v) => {
-          s.removeEmptiedFolders = v;
           save();
         })
       );
@@ -350,7 +311,7 @@ export class BujoSettingTab extends PluginSettingTab {
       );
   }
 
-  /** A colour from the palette (see palette.ts), shaded for light and dark mode. */
+  /** A colour from the palette (see shared/flexoki.ts), shaded for light and dark mode. */
   private colorControl(row: Setting, value: string, set: (v: string) => void) {
     row.addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
   }

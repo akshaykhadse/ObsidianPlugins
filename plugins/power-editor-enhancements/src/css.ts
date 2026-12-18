@@ -1,11 +1,12 @@
 import { iconMaskUrl } from "./icons";
-import { hueVar, paletteCss } from "./palette";
+import { hueVar as flexokiVar, paletteCss } from "../../../shared/flexoki";
 import { NATIVE } from "./settings";
 import type { Bullet, Settings, TextLook } from "./settings";
 
 /* The stylesheet that depends on settings (which characters, icons and
    colours) is generated here; styles.css holds only the fixed parts. */
 
+const hueVar = (h: string) => flexokiVar(h, "pef");
 const q = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 function textRule(look: TextLook): string {
@@ -23,7 +24,7 @@ function defaultColor(b: Bullet): string {
 }
 
 export function buildCss(s: Settings): string {
-  const out: string[] = [paletteCss()];
+  const out: string[] = [paletteCss("pef", "bujo-pe")];
   const boxes: string[] = [];
   const seen = new Set<string>();
 
@@ -83,12 +84,6 @@ export function buildCss(s: Settings): string {
     out.push(`${boxed} { border-color: var(--checkbox-border-color) !important; --bujo-mask-size: calc(80% * var(--bujo-scale, 1)); }`);
     // an open task in box style is just the empty box
     if (boxes.some((b) => b.includes(":not(:checked)"))) out.push(`body.bujo-pe.bujo-style-box input.task-list-item-checkbox:not(:checked)::after { display: none !important; }`);
-  }
-
-  if (s.headingColors) {
-    const vars = s.headingHues.map((h, i) => (hueVar(h) ? `--h${i + 1}-color: ${hueVar(h)};` : "")).join(" ");
-    const title = hueVar(s.titleHue) ? `--inline-title-color: ${hueVar(s.titleHue)};` : "";
-    out.push(`body.bujo-pe.theme-light, body.bujo-pe.theme-dark { ${vars} ${title} }`);
   }
 
   for (const g of s.signifiers) {

@@ -8,7 +8,7 @@ body.pef-outline-fix.ped-wys .markdown-source-view.mod-cm6 .cm-line .cm-formatti
   letter-spacing: 0;
 }
 
-/* Power Editor Fixes: fixed styles. The per-bullet rules (icons,
+/* Power Editor Enhancements: fixed styles. The per-bullet rules (icons,
    colours, text looks) are generated from settings at runtime. */
 
 /* Bullets on list items with children. While editing, Power Editor hides the
@@ -99,8 +99,3 @@ body.bujo-pe .bujo-signifier {
   width: 4.5em;
   text-align: center;
 }
-
-
-/* Remove empty folders dialog */
-.pef-empty-folders { max-height: 50vh; overflow-y: auto; margin: 0.5em 0; }
-.pef-empty-folder { display: flex; align-items: center; gap: 0.5em; padding: 0.2em 0; font-family: var(--font-monospace); font-size: var(--font-ui-small); }
