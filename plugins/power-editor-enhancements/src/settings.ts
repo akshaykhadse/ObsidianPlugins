@@ -28,6 +28,7 @@ export interface Settings {
   activeCheckbox: boolean; // keep the checkbox drawn on the task line being edited
   parentBullets: boolean; // keep the bullet on list items that have children
   linkFix: boolean; // make links work: Link dialog, [[ typing, block links, Remove link
+  hiddenMarkup: boolean; // cursor, Enter and deleting treat hidden formatting as one unit
   nativeHighlights: boolean; // Power Editor highlights as ==🔴text==, not <mark>
   mermaidLang: boolean; // offer Mermaid in Power Editor's code block languages
   codeSchemeLight: string; // code block colour scheme in light mode, "" = Power Editor's own
@@ -77,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mermaidLang: true,
   nativeHighlights: true,
   linkFix: true,
+  hiddenMarkup: true,
   codeSchemeLight: "",
   codeSchemeDark: "",
   markScale: 1,

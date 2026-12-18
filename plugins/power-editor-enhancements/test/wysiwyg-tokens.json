@@ -1,0 +1,466 @@
+[
+    {
+        "text": "- [x] Review: [Message](https://e.com/m) [!22764](https://e.com/2)",
+        "toks": [
+            {
+                "from": 0,
+                "to": 2,
+                "cls": [
+                    "formatting",
+                    "formatting-list",
+                    "formatting-list-ul",
+                    "list-1"
+                ],
+                "text": "- "
+            },
+            {
+                "from": 2,
+                "to": 5,
+                "cls": [
+                    "formatting",
+                    "formatting-task",
+                    "property"
+                ],
+                "text": "[x]"
+            },
+            {
+                "from": 5,
+                "to": 14,
+                "cls": [
+                    "list-1"
+                ],
+                "text": " Review: "
+            },
+            {
+                "from": 14,
+                "to": 15,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "list-1"
+                ],
+                "text": "["
+            },
+            {
+                "from": 15,
+                "to": 22,
+                "cls": [
+                    "link",
+                    "list-1"
+                ],
+                "text": "Message"
+            },
+            {
+                "from": 22,
+                "to": 23,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "list-1"
+                ],
+                "text": "]"
+            },
+            {
+                "from": 23,
+                "to": 24,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": "("
+            },
+            {
+                "from": 24,
+                "to": 39,
+                "cls": [
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": "https://e.com/m"
+            },
+            {
+                "from": 39,
+                "to": 40,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": ")"
+            },
+            {
+                "from": 40,
+                "to": 41,
+                "cls": [
+                    "list-1"
+                ],
+                "text": " "
+            },
+            {
+                "from": 41,
+                "to": 42,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "list-1"
+                ],
+                "text": "["
+            },
+            {
+                "from": 42,
+                "to": 48,
+                "cls": [
+                    "link",
+                    "list-1"
+                ],
+                "text": "!22764"
+            },
+            {
+                "from": 48,
+                "to": 49,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "list-1"
+                ],
+                "text": "]"
+            },
+            {
+                "from": 49,
+                "to": 50,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": "("
+            },
+            {
+                "from": 50,
+                "to": 65,
+                "cls": [
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": "https://e.com/2"
+            },
+            {
+                "from": 65,
+                "to": 66,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "list-1",
+                    "string",
+                    "url"
+                ],
+                "text": ")"
+            }
+        ]
+    },
+    {
+        "text": "x **bold** and [[Target|Alias]] [[Plain]] ***bi*** y",
+        "toks": [
+            {
+                "from": 2,
+                "to": 4,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "strong"
+                ],
+                "text": "**"
+            },
+            {
+                "from": 4,
+                "to": 8,
+                "cls": [
+                    "strong"
+                ],
+                "text": "bold"
+            },
+            {
+                "from": 8,
+                "to": 10,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "formatting-strong-end",
+                    "strong"
+                ],
+                "text": "**"
+            },
+            {
+                "from": 15,
+                "to": 17,
+                "cls": [
+                    "formatting-link",
+                    "formatting-link-start"
+                ],
+                "text": "[["
+            },
+            {
+                "from": 17,
+                "to": 23,
+                "cls": [
+                    "hmd-internal-link",
+                    "link-has-alias"
+                ],
+                "text": "Target"
+            },
+            {
+                "from": 23,
+                "to": 24,
+                "cls": [
+                    "hmd-internal-link",
+                    "link-alias-pipe"
+                ],
+                "text": "|"
+            },
+            {
+                "from": 24,
+                "to": 29,
+                "cls": [
+                    "hmd-internal-link",
+                    "link-alias"
+                ],
+                "text": "Alias"
+            },
+            {
+                "from": 29,
+                "to": 31,
+                "cls": [
+                    "formatting-link",
+                    "formatting-link-end"
+                ],
+                "text": "]]"
+            },
+            {
+                "from": 32,
+                "to": 34,
+                "cls": [
+                    "formatting-link",
+                    "formatting-link-start"
+                ],
+                "text": "[["
+            },
+            {
+                "from": 34,
+                "to": 39,
+                "cls": [
+                    "hmd-internal-link"
+                ],
+                "text": "Plain"
+            },
+            {
+                "from": 39,
+                "to": 41,
+                "cls": [
+                    "formatting-link",
+                    "formatting-link-end"
+                ],
+                "text": "]]"
+            },
+            {
+                "from": 42,
+                "to": 45,
+                "cls": [
+                    "em",
+                    "formatting",
+                    "formatting-em",
+                    "formatting-strong",
+                    "strong"
+                ],
+                "text": "***"
+            },
+            {
+                "from": 45,
+                "to": 47,
+                "cls": [
+                    "em",
+                    "strong"
+                ],
+                "text": "bi"
+            },
+            {
+                "from": 47,
+                "to": 50,
+                "cls": [
+                    "em",
+                    "formatting",
+                    "formatting-em",
+                    "formatting-em-end",
+                    "formatting-strong",
+                    "formatting-strong-end",
+                    "strong"
+                ],
+                "text": "***"
+            }
+        ]
+    },
+    {
+        "text": "# Head ==hl==",
+        "toks": [
+            {
+                "from": 0,
+                "to": 2,
+                "cls": [
+                    "formatting",
+                    "formatting-header",
+                    "formatting-header-1",
+                    "header",
+                    "header-1"
+                ],
+                "text": "# "
+            },
+            {
+                "from": 2,
+                "to": 7,
+                "cls": [
+                    "header",
+                    "header-1"
+                ],
+                "text": "Head "
+            },
+            {
+                "from": 7,
+                "to": 9,
+                "cls": [
+                    "formatting",
+                    "formatting-highlight",
+                    "header",
+                    "header-1",
+                    "highlight"
+                ],
+                "text": "=="
+            },
+            {
+                "from": 9,
+                "to": 11,
+                "cls": [
+                    "header",
+                    "header-1",
+                    "highlight"
+                ],
+                "text": "hl"
+            },
+            {
+                "from": 11,
+                "to": 13,
+                "cls": [
+                    "formatting",
+                    "formatting-highlight",
+                    "formatting-highlight-end",
+                    "header",
+                    "header-1",
+                    "highlight"
+                ],
+                "text": "=="
+            }
+        ]
+    },
+    {
+        "text": "a **[L](http://x.y)** z",
+        "toks": [
+            {
+                "from": 2,
+                "to": 4,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "strong"
+                ],
+                "text": "**"
+            },
+            {
+                "from": 4,
+                "to": 5,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "strong"
+                ],
+                "text": "["
+            },
+            {
+                "from": 5,
+                "to": 6,
+                "cls": [
+                    "link",
+                    "strong"
+                ],
+                "text": "L"
+            },
+            {
+                "from": 6,
+                "to": 7,
+                "cls": [
+                    "formatting",
+                    "formatting-link",
+                    "link",
+                    "strong"
+                ],
+                "text": "]"
+            },
+            {
+                "from": 7,
+                "to": 8,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "string",
+                    "strong",
+                    "url"
+                ],
+                "text": "("
+            },
+            {
+                "from": 8,
+                "to": 18,
+                "cls": [
+                    "string",
+                    "strong",
+                    "url"
+                ],
+                "text": "http://x.y"
+            },
+            {
+                "from": 18,
+                "to": 19,
+                "cls": [
+                    "formatting",
+                    "formatting-link-string",
+                    "string",
+                    "strong",
+                    "url"
+                ],
+                "text": ")"
+            },
+            {
+                "from": 19,
+                "to": 21,
+                "cls": [
+                    "formatting",
+                    "formatting-strong",
+                    "formatting-strong-end",
+                    "strong"
+                ],
+                "text": "**"
+            }
+        ]
+    }
+]

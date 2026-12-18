@@ -119,6 +119,16 @@ export class BujoSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Edit around hidden formatting")
+      .setDesc("Power Editor hides link addresses, brackets, ** and the like even where you type, but they are still in the note. On: the cursor never stops inside them, so Enter at the end of a link starts a clean new line, Enter inside a link or bold text splits it into two, Backspace and Delete remove the character you see, removing a link's last character removes the link, and deleting part of a link keeps the rest working. Backspace at the start of a heading makes it plain text.")
+      .addToggle((t) =>
+        t.setValue(s.hiddenMarkup).onChange((v) => {
+          s.hiddenMarkup = v;
+          save();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Replace Power Editor's highlight palette with native colours")
       .setDesc("On: the Highlight color button offers only Obsidian's six coloured highlights (==🔴text==) and Clear, and Power Editor's block menu writes those too, without Gray and Brown; the colour dot Obsidian shows inside a highlight while you edit it stays hidden. Off: Power Editor's full palette, which writes <mark> tags, comes back unchanged.")
       .addToggle((t) =>

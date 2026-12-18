@@ -22,6 +22,7 @@ import { ICONS, iconForAddIcon } from "./icons";
 import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
 import { Bullet, cloneDefaults, NATIVE, Settings, Signifier } from "./settings";
 import { BujoSettingTab } from "./settings-tab";
+import { wysiwygEditing } from "./wysiwyg";
 
 const OLD_PLUGINS: [string, string][] = [
   ["bujo-bullets", "BuJo Bullets"],
@@ -141,6 +142,7 @@ export default class PowerEditorEnhancements extends Plugin {
     if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
     if (typeof this.settings.nativeHighlights !== "boolean") this.settings.nativeHighlights = true;
     if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
+    if (typeof this.settings.hiddenMarkup !== "boolean") this.settings.hiddenMarkup = true;
     for (const k of ["codeSchemeLight", "codeSchemeDark"] as const) {
       if (!CODE_SCHEMES[this.settings[k]]) this.settings[k] = "";
     }
@@ -814,6 +816,7 @@ export default class PowerEditorEnhancements extends Plugin {
     );
     if (this.settings.activeCheckbox) this.editorExt.push(Prec.highest(activeCheckboxPlugin()));
     if (this.settings.nativeHighlights) this.editorExt.push(markToNativeFilter());
+    if (this.settings.hiddenMarkup) this.editorExt.push(wysiwygEditing());
     const rx = this.signifierRegex();
     if (!rx) return;
     const tips = this.settings.signifierTooltips;
