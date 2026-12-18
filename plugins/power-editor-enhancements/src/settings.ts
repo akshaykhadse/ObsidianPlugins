@@ -30,6 +30,8 @@ export interface Settings {
   linkFix: boolean; // make links work: Link dialog, [[ typing, block links, Remove link
   nativeHighlights: boolean; // Power Editor highlights as ==🔴text==, not <mark>
   mermaidLang: boolean; // offer Mermaid in Power Editor's code block languages
+  codeSchemeLight: string; // code block colour scheme in light mode, "" = Power Editor's own
+  codeSchemeDark: string; // the same for dark mode
   markScale: number; // size of the drawn marks, 1 = default
   notePosition: number; // where Note sits among the bullets in the menu (0 = first)
   version: number;
@@ -75,6 +77,8 @@ export const DEFAULT_SETTINGS: Settings = {
   mermaidLang: true,
   nativeHighlights: true,
   linkFix: true,
+  codeSchemeLight: "",
+  codeSchemeDark: "",
   markScale: 1,
   notePosition: 2,
   version: 12,

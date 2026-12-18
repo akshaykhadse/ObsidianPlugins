@@ -3,6 +3,16 @@ import type PowerEditorEnhancements from "./main";
 import { ICONS } from "./icons";
 import { HUE_OPTIONS } from "../../../shared/flexoki";
 import { cloneDefaults, NATIVE, TextLook } from "./settings";
+import { CODE_SCHEMES, schemeOptions, schemeVars } from "./code-schemes";
+
+/* A few lines of code coloured by hand, for the preview under the scheme pickers. */
+const SAMPLE: [string, string][][] = [
+  [["comment", "// greet everyone on the list"]],
+  [["keyword", "function "], ["func", "greet"], ["punct", "("], ["variable", "names"], ["punct", ": "], ["type", "string"], ["punct", "[]) {"]],
+  [["fg", "  "], ["keyword", "for "], ["punct", "("], ["keyword", "const "], ["variable", "n "], ["keyword", "of "], ["variable", "names"], ["punct", ") "], ["func", "say"], ["punct", "("], ["string", "`Hi ${n}`"], ["punct", ");"]],
+  [["fg", "  "], ["keyword", "return "], ["variable", "names"], ["punct", "."], ["property", "length "], ["operator", ">"], ["number", " 0"], ["punct", ";"]],
+  [["punct", "}"]],
+];
 
 const TEXT_LOOKS: Record<TextLook, string> = {
   normal: "Normal text",
@@ -14,6 +24,44 @@ const TEXT_LOOKS: Record<TextLook, string> = {
 export class BujoSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: PowerEditorEnhancements) {
     super(app, plugin);
+  }
+
+  /** Two scheme pickers (light and dark mode) with a preview of each pick. */
+  private codeSchemes(containerEl: HTMLElement) {
+    const s = this.plugin.settings;
+    const modes = [
+      ["codeSchemeLight", "Code block colours in light mode", "Used while Obsidian is in light mode."],
+      ["codeSchemeDark", "Code block colours in dark mode", "Used while Obsidian is in dark mode."],
+    ] as const;
+    for (const [key, name, desc] of modes) {
+      const setting = new Setting(containerEl)
+        .setName(name)
+        .setDesc(key === "codeSchemeLight" ? `${desc} Replaces the colours of Power Editor's Code block theme, in editing and reading view. A dark scheme here gives dark blocks on light pages.` : desc);
+      setting.settingEl.addClass("pee-cs-setting");
+      const preview = setting.descEl.createEl("pre", { cls: "pee-cs-preview" });
+      const draw = () => {
+        preview.empty();
+        const scheme = CODE_SCHEMES[s[key]];
+        preview.toggle(!!scheme);
+        if (!scheme) return;
+        preview.setAttribute("style", schemeVars(scheme));
+        for (const line of SAMPLE) {
+          const row = preview.createDiv();
+          for (const [role, text] of line) row.createSpan({ text, attr: { style: `color: var(--pee-cs-${role})` } });
+        }
+      };
+      setting.addDropdown((d) =>
+        d
+          .addOptions(schemeOptions())
+          .setValue(s[key])
+          .onChange((v) => {
+            s[key] = v;
+            void this.plugin.saveSettings();
+            draw();
+          })
+      );
+      draw();
+    }
   }
 
   display() {
@@ -90,6 +138,8 @@ export class BujoSettingTab extends PluginSettingTab {
           this.plugin.syncCodeLangs();
         })
       );
+
+    this.codeSchemes(containerEl);
 
     new Setting(containerEl)
       .setName("Fit toolbar icons on phones and tablets")

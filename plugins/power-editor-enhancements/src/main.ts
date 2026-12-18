@@ -14,6 +14,7 @@ import {
 import { Extension, Prec, Range, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
+import { CODE_SCHEMES } from "./code-schemes";
 import { toHue } from "../../../shared/flexoki";
 import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
 import { applyNativeHighlight, emojiForHex, markToNativeFilter, openNativePopover, withoutNonNativeItems } from "./highlights";
@@ -111,7 +112,7 @@ export default class PowerEditorEnhancements extends Plugin {
     this.removeCodeLangs();
     this.restoreModalDoc?.();
     this.styleEl?.remove();
-    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links", "pef-native-hl");
+    document.body.removeClass("bujo-pe", "bujo-style-classic", "bujo-style-box", "pef-outline-fix", "pef-mobile-icons", "pef-parent-bullets", "pef-links", "pef-native-hl", "pee-cs-light", "pee-cs-dark");
     document.body.style.removeProperty("--bujo-scale");
     for (const mo of [...this.barObservers.values(), ...this.checklistObservers.values()]) mo.disconnect();
     this.barObservers.clear();
@@ -138,6 +139,9 @@ export default class PowerEditorEnhancements extends Plugin {
     if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
     if (typeof this.settings.nativeHighlights !== "boolean") this.settings.nativeHighlights = true;
     if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
+    for (const k of ["codeSchemeLight", "codeSchemeDark"] as const) {
+      if (!CODE_SCHEMES[this.settings[k]]) this.settings[k] = "";
+    }
     // colours are Flexoki hue names; older saves held hex codes
     for (const b of this.settings.bullets) b.color = toHue(b.color);
     for (const g of this.settings.signifiers) g.color = toHue(g.color);
@@ -177,6 +181,8 @@ export default class PowerEditorEnhancements extends Plugin {
     document.body.toggleClass("pef-parent-bullets", s.parentBullets);
     document.body.toggleClass("pef-links", s.linkFix);
     document.body.toggleClass("pef-native-hl", s.nativeHighlights);
+    document.body.toggleClass("pee-cs-light", !!s.codeSchemeLight);
+    document.body.toggleClass("pee-cs-dark", !!s.codeSchemeDark);
     document.body.style.setProperty("--bujo-scale", String(s.markScale));
     if (!this.styleEl) {
       this.styleEl = document.head.createEl("style", { attr: { id: "bujo-pe-dynamic" } });

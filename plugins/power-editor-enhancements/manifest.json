@@ -1,9 +1,9 @@
 {
   "id": "power-editor-enhancements",
   "name": "Power Editor Enhancements",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.5.0",
-  "description": "Fixes and additions for Power Editor: Outline clicks, checkboxes and bullets while editing, working links and embeds, native highlight colours, Mermaid, toolbar icons on mobile, and bullet journal bullets and signifiers with a BuJo toolbar menu. Replaces Power Editor Fixes, BuJo Bullets and Outline Jump.",
+  "description": "Fixes and additions for Power Editor: Outline clicks, checkboxes and bullets while editing, working links and embeds, native highlight colours, Mermaid, code block colour schemes, toolbar icons on mobile, and bullet journal bullets and signifiers with a BuJo toolbar menu. Replaces Power Editor Fixes, BuJo Bullets and Outline Jump.",
   "author": "Akshay Khadse",
   "authorUrl": "https://github.com/akshaykhadse",
   "isDesktopOnly": false

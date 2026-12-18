@@ -1,6 +1,7 @@
 import { iconMaskUrl } from "./icons";
 import { hueVar as flexokiVar, paletteCss } from "../../../shared/flexoki";
 import { NATIVE } from "./settings";
+import { codeSchemeCss } from "./code-schemes";
 import type { Bullet, Settings, TextLook } from "./settings";
 
 /* The stylesheet that depends on settings (which characters, icons and
@@ -24,7 +25,7 @@ function defaultColor(b: Bullet): string {
 }
 
 export function buildCss(s: Settings): string {
-  const out: string[] = [paletteCss("pef", "bujo-pe")];
+  const out: string[] = [paletteCss("pef", "bujo-pe"), codeSchemeCss(s.codeSchemeLight, s.codeSchemeDark)];
   const boxes: string[] = [];
   const seen = new Set<string>();
 
