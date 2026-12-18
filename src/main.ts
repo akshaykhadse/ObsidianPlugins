@@ -888,9 +888,11 @@ export function linkAt(line: string, ch: number): { start: number; end: number; 
  *  editing a link, and an Address that is a [[wikilink]] (what "Copy link
  *  to block" gives) written as a wikilink rather than wrapped in (...). */
 function improveLinkModal(modal: any) {
+  modal.pefEmbed = false;
   const onOpen = modal.onOpen;
   modal.onOpen = function (this: any, ...args: unknown[]) {
     onOpen.apply(this, args);
+    addEmbedToggle(this);
     const from = this.replaceFrom;
     const to = this.replaceTo;
     if (!from || !to || from.line !== to.line || from.ch === to.ch) return;
@@ -912,15 +914,57 @@ function improveLinkModal(modal: any) {
       this.doc.replace(from, to, found.text);
     });
   };
+  // with Embed on, the note search lists every file (drawings, images, PDFs)
+  const populate = modal.populate;
+  modal.populate = function (this: any, query: string) {
+    if (!this.pefEmbed) return populate.call(this, query);
+    const vault = this.app.vault;
+    const getMd = vault.getMarkdownFiles;
+    vault.getMarkdownFiles = () => vault.getFiles();
+    try {
+      return populate.call(this, query);
+    } finally {
+      vault.getMarkdownFiles = getMd;
+    }
+  };
   const insert = modal.insert;
   modal.insert = function (this: any, ...args: unknown[]) {
-    const wiki = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec((this.address ?? "").trim());
-    if (!this.picked && wiki) {
-      const display = (this.text ?? "").trim();
+    const address = (this.address ?? "").trim();
+    const wiki = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(address);
+    const display = (this.text ?? "").trim();
+    const write = (out: string) => {
       this.close();
-      this.doc.replace(this.replaceFrom, this.replaceTo, display && display !== wiki[1] ? `[[${wiki[1]}|${display}]]` : `[[${wiki[1]}]]`);
-      return;
+      this.doc.replace(this.replaceFrom, this.replaceTo, out);
+    };
+    if (this.pefEmbed) {
+      if (this.picked) return write(`![[${this.app.metadataCache.fileToLinktext(this.picked, this.view?.file?.path ?? "", true)}]]`);
+      if (wiki) return write(`![[${wiki[1]}]]`);
+      if (address) return write(`![${display}](${address})`);
+      return insert.apply(this, args); // lets Power Editor say what is missing
     }
+    if (!this.picked && wiki) return write(display && display !== wiki[1] ? `[[${wiki[1]}|${display}]]` : `[[${wiki[1]}]]`);
     return insert.apply(this, args);
   };
+}
+
+/** An "Embed" switch in the Link dialog: writes ![[…]] (a note, a block,
+ *  an Excalidraw drawing, an image or a PDF shown in place) instead of a link. */
+function addEmbedToggle(modal: any) {
+  const anchor: HTMLElement | null = modal.contentEl.querySelector(".ped-label");
+  const row = createDiv({ cls: "setting-item pef-embed-toggle" });
+  const info = row.createDiv({ cls: "setting-item-info" });
+  info.createDiv({ cls: "setting-item-name", text: "Embed" });
+  info.createDiv({ cls: "setting-item-description", text: "Show the note, block, drawing or image in place, instead of a link to it." });
+  const control = row.createDiv({ cls: "setting-item-control" });
+  const toggle = control.createDiv({ cls: "checkbox-container" });
+  toggle.createEl("input", { type: "checkbox", attr: { tabindex: "0" } });
+  toggle.addEventListener("click", () => {
+    modal.pefEmbed = !modal.pefEmbed;
+    toggle.toggleClass("is-enabled", modal.pefEmbed);
+    const search: HTMLInputElement | null = modal.contentEl.querySelector(".ped-link-search");
+    search?.setAttr("placeholder", modal.pefEmbed ? "Search notes, drawings and files by name…" : "Search notes by name…");
+    modal.populate(search?.value ?? "");
+  });
+  if (anchor) anchor.before(row);
+  else modal.contentEl.append(row);
 }
