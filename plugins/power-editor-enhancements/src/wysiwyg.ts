@@ -176,8 +176,15 @@ function enter(view: EditorView): boolean {
     view.dispatch({ changes: { from: line.from, insert: "\n" }, selection: { anchor: m.start + 1 }, scrollIntoView: true, userEvent: "input" });
     return true;
   }
-  const prep = prepareEnter(m, p, (a, b) => state.sliceDoc(a, b));
-  if (!prep) return false;
+  const prep = prepareEnter(m, p, (a, b) => state.sliceDoc(a, b)) ?? { cursor: p };
+  // Enter drops the spaces after the cursor, so joining the lines again
+  // would lose them. They stay, at the end of the first line.
+  if (!prep.change) {
+    let q = prep.cursor;
+    while (q < line.to && /[ \t]/.test(state.sliceDoc(q, q + 1))) q++;
+    if (q < line.to) prep.cursor = q;
+  }
+  if (!prep.change && prep.cursor === p) return false;
   // no "select" event: the cursor is placed on purpose
   view.dispatch(prep.change ? { changes: prep.change, selection: { anchor: prep.cursor }, userEvent: "input" } : { selection: { anchor: prep.cursor }, annotations: settled.of(true) });
   return false;
@@ -293,6 +300,18 @@ function planDelete(state: EditorState, from: number, to: number, dir: -1 | 0 | 
   const ms: LineModel[] = [];
   for (let n = l1.number; n <= l2.number; n++) ms.push(n === l1.number ? m1 : lineModel(state, doc.line(n)));
   const pieces = repairDelete(ms, from, to, inserting) ?? [{ from, to }];
+  if (!inserting && pieces.length === 1 && pieces[0].from === from && pieces[0].to === to) {
+    // what the deletion brings together becomes one again: "[a](u)" next to
+    // "[b](u)" is "[ab](u)", as it was before Enter split it
+    const mEnd = ms[ms.length - 1];
+    const same = (a: Part, b: Part) => state.sliceDoc(a.from, a.to) === state.sliceDoc(b.from, b.to);
+    for (;;) {
+      const a = m1.els.find((e) => e.close.to === pieces[0].from && e.split);
+      const b = a && mEnd.els.find((e) => e.open.from === pieces[0].to && e.kind === a.kind && same(e.open, a.open) && same(e.close, a.close));
+      if (!a || !b) break;
+      pieces[0] = { from: a.close.from, to: b.open.to };
+    }
+  }
   if (pieces.length && dir <= 0) cursor = pieces[0].from;
   if (dir < 0) {
     // Backspace from after a link stays after it
