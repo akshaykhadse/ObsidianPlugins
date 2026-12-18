@@ -14,8 +14,8 @@ import {
 import { Extension, Prec, Range, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { buildCss } from "./css";
-import { EmptyFolderCleaner, EmptyFoldersModal } from "./empty-folders";
-import { toHue } from "./palette";
+import { toHue } from "../../../shared/flexoki";
+import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
 import { applyNativeHighlight, emojiForHex, markToNativeFilter, openNativePopover, withoutNonNativeItems } from "./highlights";
 import { ICONS, iconForAddIcon } from "./icons";
 import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
@@ -26,6 +26,7 @@ const OLD_PLUGINS: [string, string][] = [
   ["bujo-bullets", "BuJo Bullets"],
   ["bujo-power-editor", "BuJo for Power Editor"],
   ["outline-jump", "Outline Jump for Power Editor"],
+  [LEGACY_ID, LEGACY_NAME],
 ];
 const LIST_LINE = /^\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])[ \t]/;
 
@@ -54,13 +55,12 @@ const TASK_PREFIX = /^(\s*(?:>\s?)*\s*)((?:[-*+]|\d+[.)])\s+\[(.)\])(?=\s|$)/;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export default class PowerEditorFixes extends Plugin {
+export default class PowerEditorEnhancements extends Plugin {
   settings!: Settings;
   private styleEl: HTMLStyleElement | null = null;
   private editorExt: Extension[] = [];
   private barObservers = new Map<HTMLElement, MutationObserver>(); // view container -> watcher
   private checklistObservers = new Map<Element, MutationObserver>(); // Checklist button -> watcher
-  private folderCleaner = new EmptyFolderCleaner(this.app, () => this.settings.removeEmptiedFolders);
 
   async onload() {
     await this.loadSettings();
@@ -81,16 +81,6 @@ export default class PowerEditorFixes extends Plugin {
     this.registerEditorExtension(this.editorExt);
     this.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
     this.registerCommands();
-
-    // remove folders that deletes or moves (such as a sync) left empty
-    this.registerEvent(this.app.vault.on("delete", (f) => this.folderCleaner.onDelete(f)));
-    this.registerEvent(this.app.vault.on("rename", (f, old) => this.folderCleaner.onRename(f, old)));
-    this.register(() => this.folderCleaner.cancel());
-    this.addCommand({
-      id: "remove-empty-folders",
-      name: "Remove empty folders…",
-      callback: () => new EmptyFoldersModal(this.app).open(),
-    });
 
     // "Remove link" on a link's right-click menu
     this.registerDomEvent(document, "mousedown", (e) => (this.lastPress = { x: e.clientX, y: e.clientY }), { capture: true });
@@ -132,7 +122,8 @@ export default class PowerEditorFixes extends Plugin {
   /* ---------------- settings ---------------- */
 
   async loadSettings() {
-    const saved = (await this.loadData()) ?? {};
+    // a fresh install starts from the settings Power Editor Fixes saved
+    const saved = (await this.loadData()) ?? (await readLegacySettings(this)) ?? {};
     const d = cloneDefaults();
     this.settings = Object.assign(d, saved);
     // fill fields a hand-edited or older data.json may lack
@@ -147,16 +138,11 @@ export default class PowerEditorFixes extends Plugin {
     if (typeof this.settings.mermaidLang !== "boolean") this.settings.mermaidLang = true;
     if (typeof this.settings.nativeHighlights !== "boolean") this.settings.nativeHighlights = true;
     if (typeof this.settings.linkFix !== "boolean") this.settings.linkFix = true;
-    if (typeof this.settings.removeEmptiedFolders !== "boolean") this.settings.removeEmptiedFolders = true;
     // colours are Flexoki hue names; older saves held hex codes
-    const old = saved as { headingHues?: unknown; headingLight?: unknown[]; titleHue?: unknown; titleLight?: unknown };
-    const hues: unknown[] = Array.isArray(old.headingHues) ? old.headingHues : old.headingLight ?? [];
-    this.settings.headingHues = d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toHue(hues[i]) : h));
-    const title = old.titleHue ?? old.titleLight;
-    this.settings.titleHue = typeof title === "string" ? toHue(title) : d.titleHue;
     for (const b of this.settings.bullets) b.color = toHue(b.color);
     for (const g of this.settings.signifiers) g.color = toHue(g.color);
-    for (const k of ["headingLight", "headingDark", "titleLight", "titleDark"]) delete (this.settings as unknown as Record<string, unknown>)[k];
+    // settings now kept by Obsidian Enhancements and Power Connect Enhancements
+    for (const k of ["headingLight", "headingDark", "titleLight", "titleDark", "headingColors", "headingHues", "titleHue", "removeEmptiedFolders"]) delete (this.settings as unknown as Record<string, unknown>)[k];
     if (!Array.isArray(this.settings.retiredPlugins)) this.settings.retiredPlugins = [];
     delete (this.settings as { oldPluginHandled?: boolean }).oldPluginHandled;
   }
@@ -228,31 +214,12 @@ export default class PowerEditorFixes extends Plugin {
     return this.settings.signifiers.filter((g) => g.symbol.trim().length > 0);
   }
 
-  /* ---------------- the old BuJo Bullets plugin ---------------- */
+  /* ---------------- the plugins this one replaces ---------------- */
 
   /** Turn off the plugins this one replaces, once each. */
   private async retireOldPlugins() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const plugins = (this.app as any).plugins;
-    const retired = new Set(this.settings.retiredPlugins);
-    const off: string[] = [];
-    for (const [id, name] of OLD_PLUGINS) {
-      if (retired.has(id)) continue;
-      try {
-        if (plugins?.enabledPlugins?.has(id)) {
-          await plugins.disablePluginAndSave(id);
-          off.push(name);
-        }
-      } catch (e) {
-        console.error(`power-editor-fixes: could not turn off ${id}`, e);
-      }
-      retired.add(id);
-    }
-    if (off.length) new Notice(`Power Editor Fixes turned off ${off.map((n) => `"${n}"`).join(" and ")}, which it replaces.`, 8000);
-    if (retired.size !== this.settings.retiredPlugins.length) {
-      this.settings.retiredPlugins = [...retired];
-      await this.saveData(this.settings);
-    }
+    const rest = "Power Connect Enhancements and Obsidian Enhancements have the rest of Power Editor Fixes.";
+    if (await retirePlugins(this, OLD_PLUGINS, this.settings.retiredPlugins, rest)) await this.saveData(this.settings);
   }
 
   /* ---------------- editing ---------------- */

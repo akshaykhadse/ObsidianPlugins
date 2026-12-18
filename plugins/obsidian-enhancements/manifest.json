@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-enhancements",
+  "name": "Obsidian Enhancements",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Additions to Obsidian itself: a Flexoki colour for the note title and each heading level.",
+  "author": "Akshay Khadse",
+  "authorUrl": "https://github.com/akshaykhadse",
+  "isDesktopOnly": false
+}

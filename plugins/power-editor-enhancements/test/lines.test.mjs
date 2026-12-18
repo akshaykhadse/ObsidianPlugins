@@ -1,4 +1,4 @@
-import { applyEdit, setBulletEdit, signifierEdit, parseLine, hasSignifier } from "../dist-test/lines.js";
+import { applyEdit, setBulletEdit, signifierEdit, parseLine, hasSignifier } from "../../../dist-test/lines.js";
 import assert from "node:assert/strict";
 const B=(l,c)=>applyEdit(l,setBulletEdit(l,c));
 const S=(l,s,a,p="start")=>applyEdit(l,signifierEdit(l,s,a,p));
