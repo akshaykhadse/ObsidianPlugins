@@ -29,6 +29,7 @@ export interface Settings {
   parentBullets: boolean; // keep the bullet on list items that have children
   linkFix: boolean; // make links work: Link dialog, [[ typing, block links, Remove link
   nativeHighlights: boolean; // Power Editor highlights as ==🔴text==, not <mark>
+  removeEmptiedFolders: boolean; // remove a folder once deletes or moves (such as a sync) empty it
   mermaidLang: boolean; // offer Mermaid in Power Editor's code block languages
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
@@ -76,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activeCheckbox: true,
   parentBullets: true,
   mermaidLang: true,
+  removeEmptiedFolders: true,
   nativeHighlights: true,
   linkFix: true,
   headingColors: true,
@@ -83,7 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   titleHue: "red",
   markScale: 1,
   notePosition: 2,
-  version: 10,
+  version: 11,
 };
 
 export function cloneDefaults(): Settings {

@@ -100,3 +100,7 @@ body.bujo-pe .bujo-signifier {
   text-align: center;
 }
 
+
+/* Remove empty folders dialog */
+.pef-empty-folders { max-height: 50vh; overflow-y: auto; margin: 0.5em 0; }
+.pef-empty-folder { display: flex; align-items: center; gap: 0.5em; padding: 0.2em 0; font-family: var(--font-monospace); font-size: var(--font-ui-small); }

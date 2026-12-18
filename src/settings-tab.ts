@@ -129,6 +129,17 @@ export class BujoSettingTab extends PluginSettingTab {
       );
     }
 
+    new Setting(containerEl).setName("Vault").setHeading();
+    new Setting(containerEl)
+      .setName("Remove folders that deletes or moves leave empty")
+      .setDesc("Sync plugins such as Power Connect sync only files, so a folder deleted or moved on another device stays behind here, empty. This removes a folder a couple of seconds after the last file or folder in it is deleted or moved out, here or by a sync, and then its parent if that is now empty too. Empty folders you create are left alone until something inside them is deleted or moved. For folders already left behind, use the command \"Remove empty folders…\".")
+      .addToggle((t) =>
+        t.setValue(s.removeEmptiedFolders).onChange((v) => {
+          s.removeEmptiedFolders = v;
+          save();
+        })
+      );
+
     new Setting(containerEl).setName("BuJo bullets").setHeading();
 
     new Setting(containerEl)
