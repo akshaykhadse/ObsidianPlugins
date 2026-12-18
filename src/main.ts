@@ -96,6 +96,9 @@ export default class PowerEditorFixes extends Plugin {
     this.registerDomEvent(document, "mousedown", (e) => (this.lastPress = { x: e.clientX, y: e.clientY }), { capture: true });
     this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => this.addRemoveLinkItem(menu, editor)));
 
+    // "Remove embed" on an embed's right-click menu
+    this.registerDomEvent(document, "contextmenu", (e) => this.onEmbedMenu(e), { capture: true });
+
     // right-click on a checkbox in Live Preview / Power Editor's live checkboxes
     this.registerDomEvent(document, "contextmenu", (e) => this.onEditorCheckboxMenu(e), { capture: true });
 
@@ -531,6 +534,83 @@ export default class PowerEditorFixes extends Plugin {
     };
   }
 
+  /** Right-click on an embed in the editor (a note, block, drawing, image
+   *  or PDF shown in place): a menu that removes it, or opens it. */
+  private onEmbedMenu(e: MouseEvent) {
+    if (!this.settings.linkFix) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const embed = t.closest(".cm-content .internal-embed, .cm-content .cm-embed-block");
+    if (!embed) return;
+    const cmEl = embed.closest(".cm-editor");
+    const cm = cmEl instanceof HTMLElement ? EditorView.findFromDOM(cmEl) : null;
+    if (!cm) return;
+    let pos: number;
+    try {
+      pos = cm.posAtDOM(embed);
+    } catch {
+      return;
+    }
+    const doc = cm.state.doc;
+    const src = embed.getAttribute("src") ?? embed.querySelector(".internal-embed")?.getAttribute("src") ?? null;
+    // the embed's own line, or (for a block widget) the line it starts on
+    const spans = (n: number) => {
+      const line = doc.line(n);
+      const out: { from: number; to: number; target: string }[] = [];
+      for (const m of line.text.matchAll(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]|!\[[^\]]*\]\(([^)]*)\)/g)) {
+        const from = line.from + (m.index ?? 0);
+        out.push({ from, to: from + m[0].length, target: (m[1] ?? m[2] ?? "").trim() });
+      }
+      return out;
+    };
+    const n = doc.lineAt(Math.min(pos, doc.length)).number;
+    const found = [n, n + 1, n - 1]
+      .filter((k) => k >= 1 && k <= doc.lines)
+      .flatMap(spans)
+      .sort((a, b) => Math.abs(a.from - pos) - Math.abs(b.from - pos))
+      .find((s) => !src || s.target === src || s.target.startsWith(src) || src.startsWith(s.target)) ;
+    if (!found) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const menu = new Menu();
+    const ped = (this.app as any).plugins?.plugins?.powereditor;
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (ped?.openLinkDialog && view && (view.editor as any).cm === cm) {
+      menu.addItem((i) =>
+        i
+          .setTitle("Edit embed…")
+          .setIcon("pencil")
+          .onClick(() => {
+            const ed = view.editor;
+            ed.setSelection(ed.offsetToPos(found.from), ed.offsetToPos(found.to));
+            ped.openLinkDialog(ed);
+          })
+      );
+    }
+    menu.addItem((i) =>
+      i
+        .setTitle("Remove embed")
+        .setIcon("trash-2")
+        .onClick(() => {
+          const line = doc.lineAt(found.from);
+          const rest = (line.text.slice(0, found.from - line.from) + line.text.slice(found.to - line.from)).trim();
+          // an embed on a line of its own takes the line with it
+          const range = rest ? { from: found.from, to: found.to } : { from: line.from, to: Math.min(line.to + 1, doc.length) };
+          cm.dispatch({ changes: { ...range, insert: "" }, userEvent: "delete" });
+        })
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("Open")
+        .setIcon("file")
+        .onClick(() => {
+          const file = this.app.workspace.getActiveFile();
+          void this.app.workspace.openLinkText(found.target, file?.path ?? "", true);
+        })
+    );
+    menu.showAtMouseEvent(e);
+  }
+
   /* ---------------- extra code block languages ----------------
      Power Editor keeps its code block languages in a private array that
      both its "Code block" menu and its language picker read. Its picker
@@ -905,7 +985,8 @@ function improveLinkModal(modal: any) {
   const onOpen = modal.onOpen;
   modal.onOpen = function (this: any, ...args: unknown[]) {
     onOpen.apply(this, args);
-    addEmbedToggle(this);
+    const setEmbed = addEmbedToggle(this);
+    if (openOnEmbed(this, setEmbed)) return;
     const from = this.replaceFrom;
     const to = this.replaceTo;
     if (!from || !to || from.line !== to.line || from.ch === to.ch) return;
@@ -960,9 +1041,52 @@ function improveLinkModal(modal: any) {
   };
 }
 
+/** When the dialog opened on an embed (the cursor or selection inside
+ *  ![[…]]), edit that embed: Embed on, its target as the Address, and a
+ *  Remove embed button. */
+function openOnEmbed(modal: any, setEmbed: (on: boolean) => void): boolean {
+  const from = modal.replaceFrom;
+  const to = modal.replaceTo;
+  if (!from || !to || from.line !== to.line) return false;
+  let line: unknown;
+  try {
+    line = modal.doc.line(from.line);
+  } catch {
+    return false;
+  }
+  if (typeof line !== "string") return false;
+  const found = embedAt(line, from.ch, to.ch);
+  if (!found) return false;
+  const start = { line: from.line, ch: found.start };
+  const end = { line: from.line, ch: found.end };
+  modal.replaceFrom = start;
+  modal.replaceTo = end;
+  modal.picked = null;
+  modal.text = "";
+  modal.address = /^[a-z]+:\/\//i.test(found.target) ? found.target : `[[${found.target}]]`;
+  const inputs: HTMLInputElement[] = Array.from(modal.contentEl.querySelectorAll(".setting-item-control input[type=text]"));
+  if (inputs[0]) inputs[0].value = "";
+  if (inputs[1]) inputs[1].value = modal.address;
+  setEmbed(true);
+  modal.titleEl?.setText("Embed");
+  const btns: HTMLElement | null = modal.contentEl.querySelector(".ped-modal-btns");
+  if (btns) {
+    const remove = createEl("button", { text: "Remove embed", cls: "mod-warning pef-link-remove" });
+    btns.prepend(remove);
+    remove.addEventListener("click", () => {
+      modal.close();
+      const rest = (line as string).slice(0, found.start) + (line as string).slice(found.end);
+      // an embed alone on its line takes the line with it
+      if (!rest.trim()) modal.doc.replace({ line: from.line, ch: 0 }, { line: from.line, ch: (line as string).length }, "");
+      else modal.doc.replace(start, end, "");
+    });
+  }
+  return true;
+}
+
 /** An "Embed" switch in the Link dialog: writes ![[…]] (a note, a block,
  *  an Excalidraw drawing, an image or a PDF shown in place) instead of a link. */
-function addEmbedToggle(modal: any) {
+function addEmbedToggle(modal: any): (on: boolean) => void {
   const anchor: HTMLElement | null = modal.contentEl.querySelector(".ped-label");
   const row = createDiv({ cls: "setting-item pef-embed-toggle" });
   const info = row.createDiv({ cls: "setting-item-info" });
@@ -971,13 +1095,25 @@ function addEmbedToggle(modal: any) {
   const control = row.createDiv({ cls: "setting-item-control" });
   const toggle = control.createDiv({ cls: "checkbox-container" });
   toggle.createEl("input", { type: "checkbox", attr: { tabindex: "0" } });
-  toggle.addEventListener("click", () => {
-    modal.pefEmbed = !modal.pefEmbed;
-    toggle.toggleClass("is-enabled", modal.pefEmbed);
+  const set = (on: boolean) => {
+    modal.pefEmbed = on;
+    toggle.toggleClass("is-enabled", on);
     const search: HTMLInputElement | null = modal.contentEl.querySelector(".ped-link-search");
-    search?.setAttr("placeholder", modal.pefEmbed ? "Search notes, drawings and files by name…" : "Search notes by name…");
+    search?.setAttr("placeholder", on ? "Search notes, drawings and files by name…" : "Search notes by name…");
     modal.populate(search?.value ?? "");
-  });
+  };
+  toggle.addEventListener("click", () => set(!modal.pefEmbed));
   if (anchor) anchor.before(row);
   else modal.contentEl.append(row);
+  return set;
+}
+
+/** The embed (![[…]] or ![…](…)) on a line that covers [from, to], if any. */
+export function embedAt(line: string, from: number, to = from): { start: number; end: number; target: string } | null {
+  for (const m of line.matchAll(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]|!\[[^\]]*\]\(([^)]*)\)/g)) {
+    const start = m.index ?? 0;
+    const end = start + m[0].length;
+    if (from >= start && to <= end) return { start, end, target: (m[1] ?? m[2] ?? "").trim() };
+  }
+  return null;
 }
