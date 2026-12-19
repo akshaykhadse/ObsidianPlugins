@@ -2,7 +2,7 @@
 
 Additions to Obsidian itself, not tied to another plugin.
 
-- **Heading colours**: a colour for the note title and for each heading level (H1 to H6), picked per level in settings from the Flexoki palette (light mode uses its 600 shades, dark mode the 400 shades). On by default: title red, H1 to H6 blue, orange, cyan, purple, magenta, grey.
+- **Heading colours**: a colour for the note title and for each heading level (H1 to H6), picked per level in settings from the Flexoki palette (light mode uses its 600 shades, dark mode the 400 shades), or as an own colour from a colour picker (same in light and dark mode), or all at once from a theme (Default, Rainbow, Ocean, Sunset, Forest, Berry, Title and H1 only). On by default with the Default theme: title red, H1 to H6 blue, orange, cyan, purple, magenta, grey.
 - **Bullet journal**: task characters drawn as BuJo marks in reading view and Live Preview. `- [ ]` task and `- [x]` done stay normal Obsidian checkboxes; `- [o]` event, `- [>]` migrated, `- [<]` scheduled, `- [/]` partly done and `- [-]` dropped get their marks, bare or inside the checkbox, with the line's text faded or struck as set.
   - **Your own bullets and syntax**: any single character between the brackets can be a bullet (`- [!]`, `- [?]`, …). Each bullet's character, name, colour, text look and mark are set in settings; the mark is one of the built-in icons, Obsidian's normal checkbox, or any symbol you type (letter, symbol or emoji).
   - **Signifiers**: any symbols or emoji, such as ⭐ or 💡, marked up in list items with their name on hover.

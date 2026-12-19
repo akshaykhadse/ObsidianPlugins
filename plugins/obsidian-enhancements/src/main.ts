@@ -1,5 +1,5 @@
 import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
-import { HUE_OPTIONS, hueVar, paletteCss, toHue } from "../../../shared/flexoki";
+import { FLEXOKI, HUE_OPTIONS, hueVar, paletteCss, toHue } from "../../../shared/flexoki";
 import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
 import { BujoFeature, loadBujoSettings, PEE_ID, PEE_NAME } from "./bujo/feature";
 import type { Settings as BujoSettings } from "./bujo/settings";
@@ -9,17 +9,31 @@ import { Bars, effectiveReveal, FOCUS_DEFAULTS, FocusFeature, FocusSettings, loa
 
 interface Settings {
   headingColors: boolean; // a colour per heading level
-  headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
+  headingHues: string[]; // H1..H6, Flexoki hue names, "#rrggbb" for an own colour, "" = theme colour
   titleHue: string; // the note title at the top of the page
+  headingTheme: string; // a key of HEADING_THEMES, or "custom" once a colour is changed by hand
   bujo: BujoSettings; // bullet journal bullets and signifiers
   bars: FocusSettings; // hiding the tab bar, path bar and format bar
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
+/** Ready-made sets of Flexoki hues for the title and H1 to H6. */
+const HEADING_THEMES: Record<string, { label: string; title: string; headings: string[] }> = {
+  default: { label: "Default", title: "red", headings: ["blue", "orange", "cyan", "purple", "magenta", "grey"] },
+  rainbow: { label: "Rainbow", title: "magenta", headings: ["red", "orange", "yellow", "green", "cyan", "blue"] },
+  ocean: { label: "Ocean", title: "blue", headings: ["cyan", "blue", "purple", "cyan", "blue", "grey"] },
+  sunset: { label: "Sunset", title: "red", headings: ["orange", "magenta", "yellow", "red", "orange", "grey"] },
+  forest: { label: "Forest", title: "green", headings: ["green", "cyan", "yellow", "green", "cyan", "grey"] },
+  berry: { label: "Berry", title: "magenta", headings: ["purple", "magenta", "red", "purple", "magenta", "grey"] },
+  accent: { label: "Title and H1 only", title: "blue", headings: ["blue", "", "", "", "", ""] },
+};
+const CUSTOM = "custom";
+
 const DEFAULTS: Settings = {
   headingColors: true,
-  headingHues: ["blue", "orange", "cyan", "purple", "magenta", "grey"],
-  titleHue: "red",
+  headingHues: [...HEADING_THEMES.default.headings],
+  titleHue: HEADING_THEMES.default.title,
+  headingTheme: "default",
   bujo: bujoDefaults(),
   bars: { ...FOCUS_DEFAULTS },
   retiredPlugins: [],
@@ -30,7 +44,12 @@ const OLD_PLUGINS: [string, string][] = [
   [PEE_ID, PEE_NAME],
 ];
 const BODY = "oe-heading-colors";
-const hue = (h: string) => hueVar(h, "oe");
+const HEX = /^#[0-9a-f]{6}$/i;
+const OWN = "own";
+/** CSS colour for a saved value: a Flexoki hue (follows light and dark mode) or an own hex colour. */
+const hue = (h: string) => (HEX.test(h) ? h : hueVar(h, "oe"));
+/** A saved colour: a Flexoki hue, an own hex colour that is not one, or "". */
+const toColour = (v: string) => toHue(v) || (HEX.test(v) ? v.toLowerCase() : "");
 
 /** Additions to Obsidian itself that do not depend on another plugin. */
 export default class ObsidianEnhancements extends Plugin {
@@ -70,12 +89,16 @@ export default class ObsidianEnhancements extends Plugin {
     const title = saved.titleHue ?? saved.titleLight;
     this.settings = {
       headingColors: typeof saved.headingColors === "boolean" ? saved.headingColors : d.headingColors,
-      headingHues: d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toHue(hues[i]) : h)),
-      titleHue: typeof title === "string" ? toHue(title) : d.titleHue,
+      headingHues: d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toColour(hues[i] as string) : h)),
+      titleHue: typeof title === "string" ? toColour(title) : d.titleHue,
+      headingTheme: d.headingTheme,
       bujo: await loadBujoSettings(this, own?.bujo),
       bars: loadFocusSettings(own?.bars),
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
+    // older saves have no theme: name the one their colours match, if any
+    const t = saved.headingTheme;
+    this.settings.headingTheme = typeof t === "string" && (t === CUSTOM || HEADING_THEMES[t]) ? t : matchTheme(this.settings);
   }
 
   async saveSettings() {
@@ -100,6 +123,13 @@ export default class ObsidianEnhancements extends Plugin {
   }
 }
 
+/** The theme whose colours these are, or "custom". */
+function matchTheme(s: Settings): string {
+  for (const [k, t] of Object.entries(HEADING_THEMES))
+    if (t.title === s.titleHue && t.headings.every((h, i) => h === s.headingHues[i])) return k;
+  return CUSTOM;
+}
+
 class ObsidianEnhancementsSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: ObsidianEnhancements) {
     super(app, plugin);
@@ -110,9 +140,10 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
     const save = () => void this.plugin.saveSettings();
     containerEl.empty();
+    new Setting(containerEl).setName("Title and heading colours").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "All colours come from the Flexoki colour scheme, which has a matching shade of each colour for light and dark mode.",
+      text: "The named colours come from the Flexoki colour scheme, which has a matching shade of each colour for light and dark mode. An own colour stays the same in both.",
     });
     new Setting(containerEl)
       .setName("Colour the title and headings")
@@ -197,16 +228,65 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     const s = this.plugin.settings;
     const save = () => void this.plugin.saveSettings();
-    const hueRow = (name: string, value: string, set: (v: string) => void) =>
-      new Setting(containerEl).setName(name).addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
-    hueRow("Title", s.titleHue, (v) => {
-      s.titleHue = v;
+    const themes: Record<string, string> = Object.fromEntries(Object.entries(HEADING_THEMES).map(([k, t]) => [k, t.label]));
+    themes[CUSTOM] = "Custom";
+    const preview = (el: HTMLElement, title: string, headings: string[]) => {
+      el.empty();
+      [title, ...headings].forEach((h, i) =>
+        el.createSpan({ cls: "oe-theme-swatch", text: i ? `H${i}` : "T", attr: { style: hue(h) ? `color: ${hue(h)}` : "" } })
+      );
+    };
+    const theme = new Setting(containerEl)
+      .setName("Theme")
+      .setDesc("A ready-made set of colours. Below, each colour can also be picked by hand, from Flexoki or as your own colour; changing one makes the theme Custom.")
+      .addDropdown((d) =>
+        d
+          .addOptions(themes)
+          .setValue(s.headingTheme)
+          .onChange((v) => {
+            const t = HEADING_THEMES[v];
+            s.headingTheme = v;
+            if (t) {
+              s.titleHue = t.title;
+              s.headingHues = [...t.headings];
+            }
+            save();
+            this.display();
+          })
+      );
+    const previewEl = theme.controlEl.createDiv({ cls: "oe-theme-preview" });
+    theme.controlEl.prepend(previewEl);
+    preview(previewEl, s.titleHue, s.headingHues);
+    // redraw only when the theme name changes or a row switches to or from a picker,
+    // so an open colour picker is not closed while dragging
+    const changed = (redraw: boolean) => {
+      const t = matchTheme(s);
+      redraw ||= t !== s.headingTheme;
+      s.headingTheme = t;
       save();
+      if (redraw) this.display();
+      else preview(previewEl, s.titleHue, s.headingHues);
+    };
+    // each row: a Flexoki colour, the theme's colour, or an own colour from a picker
+    const hueRow = (name: string, value: string, set: (v: string, redraw: boolean) => void) => {
+      const own = HEX.test(value);
+      const row = new Setting(containerEl).setName(name);
+      if (own) row.addColorPicker((c) => c.setValue(value).onChange((v) => set(v.toLowerCase(), false)));
+      row.addDropdown((d) =>
+        d
+          .addOptions({ ...HUE_OPTIONS, [OWN]: "Own colour…" })
+          .setValue(own ? OWN : value)
+          .onChange((v) => set(v === OWN ? (FLEXOKI[value]?.light ?? "#6f6e69") : v, own || v === OWN))
+      );
+    };
+    hueRow("Title", s.titleHue, (v, redraw) => {
+      s.titleHue = v;
+      changed(redraw);
     });
     s.headingHues.forEach((h, i) =>
-      hueRow(`H${i + 1}`, h, (v) => {
+      hueRow(`H${i + 1}`, h, (v, redraw) => {
         s.headingHues[i] = v;
-        save();
+        changed(redraw);
       })
     );
   }
