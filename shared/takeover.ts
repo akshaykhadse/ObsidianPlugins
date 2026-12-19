@@ -10,8 +10,8 @@ export const LEGACY_NAME = "Power Editor Fixes";
 /** The settings Power Editor Fixes saved, or null when it has none. Read
  *  only while the new plugin has no settings of its own, so a fresh install
  *  carries on with the choices already made there. */
-export async function readLegacySettings(plugin: Plugin): Promise<Record<string, unknown> | null> {
-  const path = `${plugin.app.vault.configDir}/plugins/${LEGACY_ID}/data.json`;
+export async function readLegacySettings(plugin: Plugin, id = LEGACY_ID): Promise<Record<string, unknown> | null> {
+  const path = `${plugin.app.vault.configDir}/plugins/${id}/data.json`;
   try {
     if (!(await plugin.app.vault.adapter.exists(path))) return null;
     const data = JSON.parse(await plugin.app.vault.adapter.read(path));

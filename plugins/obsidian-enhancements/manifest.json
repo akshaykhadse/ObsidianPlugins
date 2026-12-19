@@ -1,9 +1,9 @@
 {
   "id": "obsidian-enhancements",
   "name": "Obsidian Enhancements",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.5.0",
-  "description": "Additions to Obsidian itself: a Flexoki colour for the note title and each heading level.",
+  "description": "Additions to Obsidian itself: a Flexoki colour for the note title and each heading level, and bullet journal bullets ([>] [<] [-] [o] and your own) and signifiers.",
   "author": "Akshay Khadse",
   "authorUrl": "https://github.com/akshaykhadse",
   "isDesktopOnly": false

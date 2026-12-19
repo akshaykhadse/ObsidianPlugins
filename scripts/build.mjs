@@ -4,7 +4,7 @@
 import esbuild from "esbuild";
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 
-const SMALL = ["power-editor-enhancements", "power-connect-enhancements", "obsidian-enhancements"];
+const SMALL = ["power-connect-enhancements", "obsidian-enhancements"];
 
 function collect(dir, files) {
   const id = JSON.parse(readFileSync(`${dir}/manifest.json`, "utf8")).id;
