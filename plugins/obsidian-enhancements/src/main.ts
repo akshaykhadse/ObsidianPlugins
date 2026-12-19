@@ -138,6 +138,18 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
           void this.plugin.saveData(s);
         })
       );
+    new Setting(containerEl)
+      .setName("Show when pointing at the top")
+      .setDesc("While the bars are hidden, moving the pointer to the top edge of the notes brings them back until it moves away.")
+      .addDropdown((d) =>
+        d
+          .addOptions({ off: "Nothing", tabs: "Tab bar only", both: "Tab bar and path bar" })
+          .setValue(s.bars.reveal)
+          .onChange((v) => {
+            s.bars.reveal = v as typeof s.bars.reveal;
+            void this.plugin.saveData(s);
+          })
+      );
     renderBujoSettings(
       containerEl,
       s.bujo,
