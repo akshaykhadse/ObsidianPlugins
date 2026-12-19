@@ -22,3 +22,15 @@ body.bujo-d .bujo-signifier {
   width: 4.5em;
   text-align: center;
 }
+
+/* Hide top bars: the main area's tab bar and path bar (view header).
+   Sidebars keep their own tab headers. */
+body.oe-hide-top-bars .workspace-split.mod-root .workspace-tab-header-container,
+body.oe-hide-top-bars .workspace-split.mod-root .view-header {
+  display: none;
+}
+
+/* Hide format bar: Awesome Format Bar's toolbar at the top of a note */
+body.oe-hide-format-bar .awesome-format-bar--top {
+  display: none !important;
+}
