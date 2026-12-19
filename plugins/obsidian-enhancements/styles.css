@@ -67,3 +67,19 @@ body.oe-hide-path:not(.oe-peek-path) .workspace-split.mod-root .view-header {
 body.oe-hide-format-bar .awesome-format-bar--top {
   display: none !important;
 }
+
+/* signifier list popped up by the typed trigger */
+.bujo-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.bujo-suggest-symbol {
+  min-width: 1.4em;
+  text-align: center;
+}
+.bujo-suggest-note {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}

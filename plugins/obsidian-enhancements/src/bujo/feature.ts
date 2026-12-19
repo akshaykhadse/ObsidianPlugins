@@ -1,11 +1,11 @@
-import { addIcon, debounce, Editor, MarkdownPostProcessorContext, MarkdownView, Menu, Notice, Plugin, TFile } from "obsidian";
+import { addIcon, debounce, Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, MarkdownPostProcessorContext, MarkdownView, Menu, Notice, Plugin, TFile } from "obsidian";
 import { Extension, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { buildCss } from "./css";
 import { toHue } from "../../../../shared/flexoki";
 import { LEGACY_ID, readLegacySettings } from "../../../../shared/takeover";
 import { ICONS, iconForAddIcon } from "./icons";
-import { applyEdit, hasSignifier, LineEdit, parseLine, setBulletEdit, signifierEdit } from "./lines";
+import { applyEdit, applyTrigger, findTrigger, hasSignifier, LineEdit, matchSignifiers, parseLine, setBulletEdit, signifierEdit } from "./lines";
 import { Bullet, CARRIED_KEYS, cloneDefaults, GLYPH, NATIVE, Settings, Signifier } from "./settings";
 
 /** The plugin that held the bullet journal before Obsidian Enhancements. */
@@ -35,6 +35,7 @@ export async function loadBujoSettings(plugin: Plugin, saved: unknown): Promise<
   if (typeof s.notePosition !== "number") s.notePosition = 2;
   if (typeof s.editorMenu !== "boolean") s.editorMenu = true;
   if (typeof s.checkboxMenu !== "boolean") s.checkboxMenu = true;
+  if (typeof s.trigger !== "string") s.trigger = ";";
   // colours are Flexoki hue names; older saves held hex codes
   for (const b of s.bullets) b.color = toHue(b.color);
   for (const g of s.signifiers) g.color = toHue(g.color);
@@ -50,7 +51,7 @@ export class BujoFeature {
   private lastPress: { x: number; y: number } | null = null;
   private app;
 
-  constructor(private plugin: Plugin, public settings: Settings) {
+  constructor(public plugin: Plugin, public settings: Settings) {
     this.app = plugin.app;
   }
 
@@ -73,6 +74,7 @@ export class BujoFeature {
     p.registerEditorExtension(this.editorExt);
     p.registerMarkdownPostProcessor((el, ctx) => this.postProcess(el, ctx));
     this.registerCommands();
+    p.registerEditorSuggest(new SignifierSuggest(this));
     // the BuJo item in the editor's right-click menu opens where the click was
     p.registerDomEvent(document, "mousedown", (e) => (this.lastPress = { x: e.clientX, y: e.clientY }), { capture: true });
     p.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => this.addEditorMenuItem(menu, editor)));
@@ -486,5 +488,51 @@ export class BujoFeature {
         { decorations: (v) => v.decorations }
       )
     );
+  }
+}
+
+/** Typing the trigger (";" by default) in a list item pops up the
+ *  signifiers; picking one toggles it where the settings put signifiers. */
+class SignifierSuggest extends EditorSuggest<Signifier> {
+  constructor(private bujo: BujoFeature) {
+    super(bujo.plugin.app);
+    this.setInstructions([
+      { command: "↑↓", purpose: "to choose" },
+      { command: "↵", purpose: "to add or remove" },
+      { command: "esc", purpose: "to type it as text" },
+    ]);
+  }
+
+  onTrigger(cursor: EditorPosition, editor: Editor): EditorSuggestTriggerInfo | null {
+    const s = this.bujo.settings;
+    if (!s.enabled || !s.trigger || !this.bujo.signifiers().length) return null;
+    const m = findTrigger(editor.getLine(cursor.line), cursor.ch, s.trigger);
+    if (!m) return null;
+    return { start: { line: cursor.line, ch: m.start }, end: cursor, query: m.query };
+  }
+
+  getSuggestions(ctx: EditorSuggestContext): Signifier[] {
+    return matchSignifiers(this.bujo.signifiers(), ctx.query);
+  }
+
+  renderSuggestion(g: Signifier, el: HTMLElement) {
+    el.addClass("bujo-suggest-item");
+    el.createSpan({ cls: "bujo-suggest-symbol", text: g.symbol });
+    el.createSpan({ cls: "bujo-suggest-name", text: g.name || g.symbol });
+    const ctx = this.context;
+    if (ctx && hasSignifier(ctx.editor.getLine(ctx.start.line), g.symbol)) el.createSpan({ cls: "bujo-suggest-note", text: "remove" });
+  }
+
+  selectSuggestion(g: Signifier) {
+    const ctx = this.context;
+    if (!ctx) return;
+    const { editor, start, end } = ctx;
+    const line = editor.getLine(start.line);
+    const r = applyTrigger(line, start.ch, end.ch, g.symbol, this.bujo.settings.signifierPosition);
+    editor.transaction({
+      changes: [{ from: { line: start.line, ch: 0 }, to: { line: start.line, ch: line.length }, text: r.line }],
+      selection: { from: { line: start.line, ch: r.cursor } },
+    });
+    this.close();
   }
 }

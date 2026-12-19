@@ -198,7 +198,18 @@ export function renderBujoSettings(el: HTMLElement, s: Settings, save: () => voi
     cls: "setting-item-description",
     text: "Signifiers are symbols that add context to a bullet, such as ⭐ for priority. Any text or emoji works. Hover one in a note to see its name.",
   });
-  new Setting(el).setName("Where the menu puts a signifier").addDropdown((d) =>
+  new Setting(el)
+    .setName("Type to add a signifier")
+    .setDesc("Typing this at the start of a list item's text, or after a space in it, lists your signifiers: keep typing a name to narrow the list, then press Enter. Picking one that is already on the line removes it. Leave empty to turn this off.")
+    .addText((t) => {
+      t.setPlaceholder("off").setValue(s.trigger);
+      t.inputEl.addClass("bujo-char");
+      t.onChange((v) => {
+        s.trigger = v.trim();
+        save();
+      });
+    });
+  new Setting(el).setName("Where a new signifier goes").addDropdown((d) =>
     d
       .addOptions({ start: "Before the text", end: "After the text" })
       .setValue(s.signifierPosition)
