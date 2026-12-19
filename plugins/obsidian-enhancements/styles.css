@@ -29,6 +29,14 @@ body.oe-hide-top-bars .workspace-split.mod-root .workspace-tab-header-container,
 body.oe-hide-top-bars .workspace-split.mod-root .view-header {
   display: none;
 }
+/* …brought back while the pointer is at the top edge */
+body.oe-hide-top-bars.oe-peek-tabs .workspace-split.mod-root .workspace-tab-header-container,
+body.oe-hide-top-bars.oe-peek-both .workspace-split.mod-root .workspace-tab-header-container {
+  display: flex;
+}
+body.oe-hide-top-bars.oe-peek-both .workspace-split.mod-root .view-header {
+  display: flex;
+}
 
 /* Hide format bar: Awesome Format Bar's toolbar at the top of a note */
 body.oe-hide-format-bar .awesome-format-bar--top {
