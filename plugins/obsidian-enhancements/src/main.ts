@@ -5,12 +5,14 @@ import { BujoFeature, loadBujoSettings, PEE_ID, PEE_NAME } from "./bujo/feature"
 import type { Settings as BujoSettings } from "./bujo/settings";
 import { cloneDefaults as bujoDefaults } from "./bujo/settings";
 import { renderBujoSettings } from "./bujo/settings-ui";
+import { Bars, effectiveReveal, FOCUS_DEFAULTS, FocusFeature, FocusSettings, loadFocusSettings, revealChoices } from "./focus";
 
 interface Settings {
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
   titleHue: string; // the note title at the top of the page
   bujo: BujoSettings; // bullet journal bullets and signifiers
+  bars: FocusSettings; // hiding the tab bar, path bar and format bar
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -19,6 +21,7 @@ const DEFAULTS: Settings = {
   headingHues: ["blue", "orange", "cyan", "purple", "magenta", "grey"],
   titleHue: "red",
   bujo: bujoDefaults(),
+  bars: { ...FOCUS_DEFAULTS },
   retiredPlugins: [],
 };
 // Power Editor Enhancements held the bullet journal before it moved here
@@ -34,12 +37,15 @@ export default class ObsidianEnhancements extends Plugin {
   settings: Settings = JSON.parse(JSON.stringify(DEFAULTS));
   private styleEl: HTMLStyleElement | null = null;
   bujo!: BujoFeature;
+  focus!: FocusFeature;
 
   async onload() {
     await this.loadSettings();
     this.applyStyles();
     this.bujo = new BujoFeature(this, this.settings.bujo);
     this.bujo.load();
+    this.focus = new FocusFeature(this, this.settings.bars, () => this.saveData(this.settings));
+    this.focus.load();
     this.addSettingTab(new ObsidianEnhancementsSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(async () => {
       const rest = "Its bullet journal is now part of Obsidian Enhancements.";
@@ -51,6 +57,7 @@ export default class ObsidianEnhancements extends Plugin {
     this.styleEl?.remove();
     document.body.removeClass(BODY);
     this.bujo?.unload();
+    this.focus?.unload();
   }
 
   async loadSettings() {
@@ -66,6 +73,7 @@ export default class ObsidianEnhancements extends Plugin {
       headingHues: d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toHue(hues[i]) : h)),
       titleHue: typeof title === "string" ? toHue(title) : d.titleHue,
       bujo: await loadBujoSettings(this, own?.bujo),
+      bars: loadFocusSettings(own?.bars),
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
   }
@@ -117,6 +125,61 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
         })
       );
     if (s.headingColors) this.headingRows();
+    new Setting(containerEl).setName("Hide top bars").setHeading();
+    new Setting(containerEl)
+      .setName("Bars to hide")
+      .setDesc("What the \"Hide top bars\" button in the left ribbon hides.")
+      .addDropdown((d) =>
+        d
+          .addOptions({ both: "Tab bar and path bar", tabs: "Tab bar", path: "Path bar" })
+          .setValue(s.bars.hide)
+          .onChange((v) => {
+            s.bars.hide = v as Bars;
+            // the pointer can only bring back bars that are hidden
+            s.bars.reveal = effectiveReveal(s.bars);
+            this.plugin.focus.apply();
+            void this.plugin.saveData(s);
+            this.display();
+          })
+      );
+    new Setting(containerEl)
+      .setName("Also close the sidebars")
+      .setDesc(
+        "With this on, hiding the bars also closes both sidebars, and reopens the ones that were open when the bars come back. With it off the sidebars stay as they are."
+      )
+      .addToggle((t) =>
+        t.setValue(s.bars.collapseSidebars).onChange((v) => {
+          s.bars.collapseSidebars = v;
+          s.bars.reopen = [];
+          void this.plugin.saveData(s);
+        })
+      );
+    new Setting(containerEl)
+      .setName("Show when pointing at the top")
+      .setDesc("While the bars are hidden, moving the pointer to the top edge of the note brings these back until it moves away.")
+      .addDropdown((d) =>
+        d
+          .addOptions(revealChoices(s.bars.hide))
+          .setValue(effectiveReveal(s.bars))
+          .onChange((v) => {
+            s.bars.reveal = v as typeof s.bars.reveal;
+            void this.plugin.saveData(s);
+          })
+      );
+    new Setting(containerEl)
+      .setName("Slide speed")
+      .setDesc("How long, in milliseconds, the bars take to slide in and out. 0 shows them at once.")
+      .addSlider((sl) =>
+        sl
+          .setLimits(0, 1000, 50)
+          .setDynamicTooltip()
+          .setValue(s.bars.speed)
+          .onChange((v) => {
+            s.bars.speed = v;
+            this.plugin.focus.apply();
+            void this.plugin.saveData(s);
+          })
+      );
     renderBujoSettings(
       containerEl,
       s.bujo,
