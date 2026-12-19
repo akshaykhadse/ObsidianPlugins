@@ -7,9 +7,10 @@ export interface FocusSettings {
   reopen: ("left" | "right")[]; // sidebars this mode closed, to reopen on exit
   formatBarHidden: boolean; // Awesome Format Bar's top toolbar is hidden now
   reveal: "off" | "tabs" | "both"; // what comes back while the pointer is at the top edge
+  speed: number; // ms the bars take to slide in or out
 }
 
-export const FOCUS_DEFAULTS: FocusSettings = { active: false, collapseSidebars: false, reopen: [], formatBarHidden: false, reveal: "both" };
+export const FOCUS_DEFAULTS: FocusSettings = { active: false, collapseSidebars: false, reopen: [], formatBarHidden: false, reveal: "both", speed: 350 };
 
 export function loadFocusSettings(saved: unknown): FocusSettings {
   const s = saved && typeof saved === "object" ? (saved as Partial<FocusSettings>) : {};
@@ -18,6 +19,7 @@ export function loadFocusSettings(saved: unknown): FocusSettings {
     collapseSidebars: typeof s.collapseSidebars === "boolean" ? s.collapseSidebars : FOCUS_DEFAULTS.collapseSidebars,
     reopen: Array.isArray(s.reopen) ? s.reopen.filter((x) => x === "left" || x === "right") : [],
     formatBarHidden: typeof s.formatBarHidden === "boolean" ? s.formatBarHidden : false,
+    speed: typeof s.speed === "number" && s.speed >= 0 ? s.speed : FOCUS_DEFAULTS.speed,
     reveal: s.reveal === "off" || s.reveal === "tabs" || s.reveal === "both" ? s.reveal : FOCUS_DEFAULTS.reveal,
   };
 }
@@ -70,6 +72,7 @@ export class FocusFeature {
     this.setPeek(false);
     document.body.removeClass(BODY);
     document.body.removeClass(FORMAT_BODY);
+    document.body.style.removeProperty("--oe-bars-speed");
   }
 
   async toggleFormatBar() {
@@ -141,6 +144,7 @@ export class FocusFeature {
   apply() {
     const on = this.settings.active;
     if (!on) this.setPeek(false);
+    document.body.style.setProperty("--oe-bars-speed", `${this.settings.speed}ms`);
     document.body.toggleClass(BODY, on);
     if (this.ribbonEl) {
       setIcon(this.ribbonEl, on ? ICON_HIDDEN : ICON_SHOWN);
