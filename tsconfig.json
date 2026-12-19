@@ -8,5 +8,5 @@
     "lib": ["es2020", "dom", "dom.iterable"],
     "skipLibCheck": true
   },
-  "include": ["shared", "plugins/power-editor-enhancements/src", "plugins/power-connect-enhancements/src", "plugins/obsidian-enhancements/src"]
+  "include": ["shared", "plugins/power-connect-enhancements/src", "plugins/obsidian-enhancements/src"]
 }
