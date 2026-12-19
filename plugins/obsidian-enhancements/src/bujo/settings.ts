@@ -22,6 +22,7 @@ export interface Settings {
   signifiers: Signifier[];
   signifierPosition: "start" | "end";
   signifierTooltips: boolean;
+  trigger: string; // typing this in a list item pops up the signifiers; "" = off
   checkboxMenu: boolean; // right-click a checkbox to change its bullet
   editorMenu: boolean; // a BuJo item in the editor's right-click menu
   markScale: number; // size of the drawn marks, 1 = default
@@ -61,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   signifiers: DEFAULT_SIGNIFIERS,
   signifierPosition: "start",
   signifierTooltips: true,
+  trigger: ";",
   checkboxMenu: true,
   editorMenu: true,
   markScale: 1,

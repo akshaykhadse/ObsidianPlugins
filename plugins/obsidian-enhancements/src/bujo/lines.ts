@@ -93,3 +93,59 @@ export function signifierEdit(line: string, symbol: string, add: boolean, positi
 export function applyEdit(line: string, e: LineEdit | null): string {
   return e ? line.slice(0, e.from) + e.insert + line.slice(e.to) : line;
 }
+
+/* ---------------- typed trigger ---------------- */
+
+export interface TriggerMatch {
+  start: number; // where the trigger begins
+  query: string; // what was typed after it, up to the cursor
+}
+
+/** The trigger being typed at `ch`, if any. It counts at the start of a list
+ *  item's text or after a space inside one, and at the very start of any
+ *  other line; the text typed after it has no spaces. */
+export function findTrigger(line: string, ch: number, trigger: string): TriggerMatch | null {
+  if (!trigger) return null;
+  const before = line.slice(0, ch);
+  const start = before.lastIndexOf(trigger);
+  if (start < 0) return null;
+  const query = before.slice(start + trigger.length);
+  if (/\s/.test(query) || query.includes(trigger)) return null;
+  const p = parseLine(line);
+  if (start < p.prefixEnd) return null;
+  if (start === p.prefixEnd) return { start, query };
+  if (p.isList && /\s/.test(line[start - 1])) return { start, query };
+  return null;
+}
+
+/** Signifiers whose name (or symbol) fits the query: name starts first. */
+export function matchSignifiers<T extends { symbol: string; name: string }>(list: T[], query: string): T[] {
+  const q = query.toLowerCase();
+  if (!q) return list.slice();
+  const starts: T[] = [];
+  const within: T[] = [];
+  for (const g of list) {
+    const n = g.name.toLowerCase();
+    if (n.startsWith(q) || g.symbol === query) starts.push(g);
+    else if (n.includes(q)) within.push(g);
+  }
+  return starts.concat(within);
+}
+
+/** Remove the typed trigger (from..to) and toggle the signifier where the
+ *  settings put it. Returns the new line and where the cursor goes. */
+export function applyTrigger(line: string, from: number, to: number, symbol: string, position: "start" | "end"): { line: string; cursor: number } {
+  // drop one space the trigger leaves doubled ("text ;pri more" -> "text more")
+  if (from > parseLine(line).prefixEnd && line[from - 1] === " " && (line[to] === " " || to === line.length)) from--;
+  const bare = line.slice(0, from) + line.slice(to);
+  let cursor = from;
+  const add = !hasSignifier(bare, symbol);
+  const e = signifierEdit(bare, symbol, add, position);
+  if (!e) return { line: bare, cursor };
+  const out = applyEdit(bare, e);
+  if (e.from <= cursor) {
+    // the edit is before the cursor (or replaces text it sits in): shift it
+    cursor = cursor >= e.to ? cursor + e.insert.length - (e.to - e.from) : e.from + e.insert.length;
+  }
+  return { line: out, cursor: Math.min(cursor, out.length) };
+}
