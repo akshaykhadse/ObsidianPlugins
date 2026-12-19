@@ -5,7 +5,7 @@ import { BujoFeature, loadBujoSettings, PEE_ID, PEE_NAME } from "./bujo/feature"
 import type { Settings as BujoSettings } from "./bujo/settings";
 import { cloneDefaults as bujoDefaults } from "./bujo/settings";
 import { renderBujoSettings } from "./bujo/settings-ui";
-import { FOCUS_DEFAULTS, FocusFeature, FocusSettings, loadFocusSettings } from "./focus";
+import { Bars, effectiveReveal, FOCUS_DEFAULTS, FocusFeature, FocusSettings, loadFocusSettings, revealChoices } from "./focus";
 
 interface Settings {
   headingColors: boolean; // a colour per heading level
@@ -127,9 +127,25 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
     if (s.headingColors) this.headingRows();
     new Setting(containerEl).setName("Hide top bars").setHeading();
     new Setting(containerEl)
+      .setName("Bars to hide")
+      .setDesc("What the \"Hide top bars\" button in the left ribbon hides.")
+      .addDropdown((d) =>
+        d
+          .addOptions({ both: "Tab bar and path bar", tabs: "Tab bar", path: "Path bar" })
+          .setValue(s.bars.hide)
+          .onChange((v) => {
+            s.bars.hide = v as Bars;
+            // the pointer can only bring back bars that are hidden
+            s.bars.reveal = effectiveReveal(s.bars);
+            this.plugin.focus.apply();
+            void this.plugin.saveData(s);
+            this.display();
+          })
+      );
+    new Setting(containerEl)
       .setName("Also close the sidebars")
       .setDesc(
-        "The button in the left ribbon hides the tab bar and the path bar. With this on it also closes both sidebars, and reopens the ones that were open when the bars come back. With it off the sidebars stay as they are."
+        "With this on, hiding the bars also closes both sidebars, and reopens the ones that were open when the bars come back. With it off the sidebars stay as they are."
       )
       .addToggle((t) =>
         t.setValue(s.bars.collapseSidebars).onChange((v) => {
@@ -140,11 +156,11 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
       );
     new Setting(containerEl)
       .setName("Show when pointing at the top")
-      .setDesc("While the bars are hidden, moving the pointer to the top edge of the notes brings them back until it moves away.")
+      .setDesc("While the bars are hidden, moving the pointer to the top edge of the note brings these back until it moves away.")
       .addDropdown((d) =>
         d
-          .addOptions({ off: "Nothing", tabs: "Tab bar only", both: "Tab bar and path bar" })
-          .setValue(s.bars.reveal)
+          .addOptions(revealChoices(s.bars.hide))
+          .setValue(effectiveReveal(s.bars))
           .onChange((v) => {
             s.bars.reveal = v as typeof s.bars.reveal;
             void this.plugin.saveData(s);
