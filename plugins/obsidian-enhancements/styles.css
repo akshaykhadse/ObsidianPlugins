@@ -82,6 +82,8 @@ body.oe-hide-format-bar .awesome-format-bar--top {
   margin-left: auto;
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
+}
+
 /* Less space above tables. Obsidian needs a blank line before a table: in
    Live Preview that empty line folds to zero height unless the cursor is on
    it, and in reading view the margins between a block and a table below it
