@@ -150,6 +150,20 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
             void this.plugin.saveData(s);
           })
       );
+    new Setting(containerEl)
+      .setName("Slide speed")
+      .setDesc("How long, in milliseconds, the bars take to slide in and out. 0 shows them at once.")
+      .addSlider((sl) =>
+        sl
+          .setLimits(0, 1000, 50)
+          .setDynamicTooltip()
+          .setValue(s.bars.speed)
+          .onChange((v) => {
+            s.bars.speed = v;
+            this.plugin.focus.apply();
+            void this.plugin.saveData(s);
+          })
+      );
     renderBujoSettings(
       containerEl,
       s.bujo,

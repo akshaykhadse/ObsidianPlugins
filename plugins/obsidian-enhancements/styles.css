@@ -23,19 +23,35 @@ body.bujo-d .bujo-signifier {
   text-align: center;
 }
 
-/* Hide top bars: the main area's tab bar and path bar (view header).
-   Sidebars keep their own tab headers. */
+/* Hide top bars: the main area's tab bar and path bar (view header) fold
+   away, and slide back in while the pointer is at the top edge. Sidebars
+   keep their own tab headers. */
+body {
+  --oe-bars-speed: 350ms;
+}
+body .workspace-split.mod-root .workspace-tab-header-container,
+body .workspace-split.mod-root .view-header {
+  transition:
+    max-height var(--oe-bars-speed) ease,
+    min-height var(--oe-bars-speed) ease,
+    padding var(--oe-bars-speed) ease,
+    border-width var(--oe-bars-speed) ease,
+    opacity var(--oe-bars-speed) ease;
+}
 body.oe-hide-top-bars .workspace-split.mod-root .workspace-tab-header-container,
 body.oe-hide-top-bars .workspace-split.mod-root .view-header {
-  display: none;
+  overflow: hidden;
+  max-height: var(--header-height, 40px);
 }
-/* …brought back while the pointer is at the top edge */
-body.oe-hide-top-bars.oe-peek-tabs .workspace-split.mod-root .workspace-tab-header-container,
-body.oe-hide-top-bars.oe-peek-both .workspace-split.mod-root .workspace-tab-header-container {
-  display: flex;
-}
-body.oe-hide-top-bars.oe-peek-both .workspace-split.mod-root .view-header {
-  display: flex;
+body.oe-hide-top-bars:not(.oe-peek-tabs, .oe-peek-both) .workspace-split.mod-root .workspace-tab-header-container,
+body.oe-hide-top-bars:not(.oe-peek-both) .workspace-split.mod-root .view-header {
+  max-height: 0;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Hide format bar: Awesome Format Bar's toolbar at the top of a note */
