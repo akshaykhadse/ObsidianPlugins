@@ -14,6 +14,8 @@ interface Settings {
   headingTheme: string; // a key of HEADING_THEMES, or "custom" once a colour is changed by hand
   bujo: BujoSettings; // bullet journal bullets and signifiers
   bars: FocusSettings; // hiding the tab bar, path bar and format bar
+  tightTables: boolean; // less space between a table and the text above it
+  tightCellLists: boolean; // bullets in table cells without Obsidian's extra list indent
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -36,6 +38,8 @@ const DEFAULTS: Settings = {
   headingTheme: "default",
   bujo: bujoDefaults(),
   bars: { ...FOCUS_DEFAULTS },
+  tightTables: false,
+  tightCellLists: false,
   retiredPlugins: [],
 };
 // Power Editor Enhancements held the bullet journal before it moved here
@@ -44,6 +48,8 @@ const OLD_PLUGINS: [string, string][] = [
   [PEE_ID, PEE_NAME],
 ];
 const BODY = "oe-heading-colors";
+const TIGHT_TABLES = "oe-tight-tables";
+const TIGHT_CELL_LISTS = "oe-tight-cell-lists";
 const HEX = /^#[0-9a-f]{6}$/i;
 const OWN = "own";
 /** CSS colour for a saved value: a Flexoki hue (follows light and dark mode) or an own hex colour. */
@@ -75,6 +81,8 @@ export default class ObsidianEnhancements extends Plugin {
   onunload() {
     this.styleEl?.remove();
     document.body.removeClass(BODY);
+    document.body.removeClass(TIGHT_TABLES);
+    document.body.removeClass(TIGHT_CELL_LISTS);
     this.bujo?.unload();
     this.focus?.unload();
   }
@@ -94,6 +102,8 @@ export default class ObsidianEnhancements extends Plugin {
       headingTheme: d.headingTheme,
       bujo: await loadBujoSettings(this, own?.bujo),
       bars: loadFocusSettings(own?.bars),
+      tightTables: typeof own?.tightTables === "boolean" ? own.tightTables : d.tightTables,
+      tightCellLists: typeof own?.tightCellLists === "boolean" ? own.tightCellLists : d.tightCellLists,
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
     // older saves have no theme: name the one their colours match, if any
@@ -116,6 +126,8 @@ export default class ObsidianEnhancements extends Plugin {
   applyStyles() {
     const s = this.settings;
     document.body.toggleClass(BODY, s.headingColors);
+    document.body.toggleClass(TIGHT_TABLES, s.tightTables);
+    document.body.toggleClass(TIGHT_CELL_LISTS, s.tightCellLists);
     if (!this.styleEl) this.styleEl = document.head.createEl("style", { attr: { id: "oe-dynamic" } });
     const vars = s.headingHues.map((h, i) => (hue(h) ? `--h${i + 1}-color: ${hue(h)};` : "")).join(" ");
     const title = hue(s.titleHue) ? `--inline-title-color: ${hue(s.titleHue)};` : "";
@@ -156,6 +168,29 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
         })
       );
     if (s.headingColors) this.headingRows();
+    new Setting(containerEl).setName("Tables").setHeading();
+    new Setting(containerEl)
+      .setName("Less space above tables")
+      .setDesc(
+        "Obsidian needs a blank line before a table. With this on, that blank line is hidden in Live Preview (it shows again while the cursor is on it), and the gap above tables in reading view is made smaller. Your notes are not changed."
+      )
+      .addToggle((t) =>
+        t.setValue(s.tightTables).onChange((v) => {
+          s.tightTables = v;
+          save();
+        })
+      );
+    new Setting(containerEl)
+      .setName("Tighter bullets in table cells")
+      .setDesc(
+        "Bullet and numbered lists inside table cells, as drawn by the Table Cell Markdown plugin, normally get Obsidian's list indent on top of their own. With this on they sit close to the left edge of the cell."
+      )
+      .addToggle((t) =>
+        t.setValue(s.tightCellLists).onChange((v) => {
+          s.tightCellLists = v;
+          save();
+        })
+      );
     new Setting(containerEl).setName("Hide top bars").setHeading();
     new Setting(containerEl)
       .setName("Bars to hide")
