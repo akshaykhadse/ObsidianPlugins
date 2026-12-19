@@ -9,6 +9,15 @@ body.bujo-d .bujo-signifier {
 }
 
 /* Settings */
+.oe-theme-preview {
+  display: flex;
+  gap: 8px;
+  margin-right: 8px;
+  font-weight: var(--font-semibold);
+}
+.oe-theme-swatch {
+  color: var(--text-normal);
+}
 .bujo-settings .bujo-row .setting-item-control {
   justify-content: flex-start;
   flex-wrap: wrap;
