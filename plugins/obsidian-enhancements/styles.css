@@ -1,0 +1,24 @@
+/* Obsidian Enhancements: fixed styles. Heading colours and the per-bullet
+   BuJo rules (icons, colours, text looks) are generated from settings at
+   runtime. */
+
+/* Signifiers */
+body.bujo-d .bujo-signifier {
+  font-weight: var(--font-semibold);
+  cursor: default;
+}
+
+/* Settings */
+.bujo-settings .bujo-row .setting-item-control {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bujo-settings .bujo-row {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.bujo-settings input.bujo-char {
+  width: 4.5em;
+  text-align: center;
+}

@@ -1,11 +1,16 @@
 import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
 import { HUE_OPTIONS, hueVar, paletteCss, toHue } from "../../../shared/flexoki";
 import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
+import { BujoFeature, loadBujoSettings, PEE_ID, PEE_NAME } from "./bujo/feature";
+import type { Settings as BujoSettings } from "./bujo/settings";
+import { cloneDefaults as bujoDefaults } from "./bujo/settings";
+import { renderBujoSettings } from "./bujo/settings-ui";
 
 interface Settings {
   headingColors: boolean; // a colour per heading level
   headingHues: string[]; // H1..H6, Flexoki hue names ("" = theme colour)
   titleHue: string; // the note title at the top of the page
+  bujo: BujoSettings; // bullet journal bullets and signifiers
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -13,9 +18,14 @@ const DEFAULTS: Settings = {
   headingColors: true,
   headingHues: ["blue", "orange", "cyan", "purple", "magenta", "grey"],
   titleHue: "red",
+  bujo: bujoDefaults(),
   retiredPlugins: [],
 };
-const OLD_PLUGINS: [string, string][] = [[LEGACY_ID, LEGACY_NAME]];
+// Power Editor Enhancements held the bullet journal before it moved here
+const OLD_PLUGINS: [string, string][] = [
+  [LEGACY_ID, LEGACY_NAME],
+  [PEE_ID, PEE_NAME],
+];
 const BODY = "oe-heading-colors";
 const hue = (h: string) => hueVar(h, "oe");
 
@@ -23,13 +33,16 @@ const hue = (h: string) => hueVar(h, "oe");
 export default class ObsidianEnhancements extends Plugin {
   settings: Settings = JSON.parse(JSON.stringify(DEFAULTS));
   private styleEl: HTMLStyleElement | null = null;
+  bujo!: BujoFeature;
 
   async onload() {
     await this.loadSettings();
     this.applyStyles();
+    this.bujo = new BujoFeature(this, this.settings.bujo);
+    this.bujo.load();
     this.addSettingTab(new ObsidianEnhancementsSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(async () => {
-      const rest = "Power Editor Enhancements and Power Connect Enhancements have the rest of Power Editor Fixes.";
+      const rest = "Its bullet journal is now part of Obsidian Enhancements.";
       if (await retirePlugins(this, OLD_PLUGINS, this.settings.retiredPlugins, rest)) await this.saveData(this.settings);
     });
   }
@@ -37,6 +50,7 @@ export default class ObsidianEnhancements extends Plugin {
   onunload() {
     this.styleEl?.remove();
     document.body.removeClass(BODY);
+    this.bujo?.unload();
   }
 
   async loadSettings() {
@@ -51,6 +65,7 @@ export default class ObsidianEnhancements extends Plugin {
       headingColors: typeof saved.headingColors === "boolean" ? saved.headingColors : d.headingColors,
       headingHues: d.headingHues.map((h, i) => (typeof hues[i] === "string" ? toHue(hues[i]) : h)),
       titleHue: typeof title === "string" ? toHue(title) : d.titleHue,
+      bujo: await loadBujoSettings(this, own?.bujo),
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
   }
@@ -58,6 +73,12 @@ export default class ObsidianEnhancements extends Plugin {
   async saveSettings() {
     await this.saveData(this.settings);
     this.applyStyles();
+  }
+
+  /** Save after a bullet journal change and redraw what depends on it. */
+  async saveBujo() {
+    await this.saveData(this.settings);
+    this.bujo.refreshSoon();
   }
 
   /** Obsidian's themes read --h1-color … --h6-color and --inline-title-color. */
@@ -95,7 +116,24 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
           this.display();
         })
       );
-    if (!s.headingColors) return;
+    if (s.headingColors) this.headingRows();
+    renderBujoSettings(
+      containerEl,
+      s.bujo,
+      () => void this.plugin.saveBujo(),
+      () => this.display(),
+      (fresh) => {
+        s.bujo = fresh;
+        this.plugin.bujo.settings = fresh;
+        void this.plugin.saveBujo();
+      }
+    );
+  }
+
+  private headingRows() {
+    const { containerEl } = this;
+    const s = this.plugin.settings;
+    const save = () => void this.plugin.saveSettings();
     const hueRow = (name: string, value: string, set: (v: string) => void) =>
       new Setting(containerEl).setName(name).addDropdown((d) => d.addOptions(HUE_OPTIONS).setValue(value).onChange(set));
     hueRow("Title", s.titleHue, (v) => {
