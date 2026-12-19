@@ -83,3 +83,35 @@ body.oe-hide-format-bar .awesome-format-bar--top {
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
 }
+
+/* Less space above tables. Obsidian needs a blank line before a table: in
+   Live Preview that empty line folds to zero height unless the cursor is on
+   it, and in reading view the margins between a block and a table below it
+   shrink. */
+body.oe-tight-tables .markdown-source-view.mod-cm6 .cm-line:not(.cm-active):has(> br:only-child):has(+ .cm-embed-block.cm-table-widget) {
+  height: 0;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0;
+  line-height: 0;
+}
+body.oe-tight-tables .markdown-rendered div:has(+ div > table) > :last-child {
+  margin-bottom: 0.25em;
+}
+body.oe-tight-tables .markdown-rendered table {
+  margin-top: 0.25em;
+}
+
+/* Tighter bullets in table cells: lists that Table Cell Markdown draws in a
+   cell lose Obsidian's list indent and keep just room for the bullet. */
+body.oe-tight-cell-lists .tcm-cell {
+  --list-indent: 1.1em;
+}
+body.oe-tight-cell-lists .tcm-cell :is(ul, ol) {
+  margin-inline-start: 0;
+  padding-inline-start: 1.1em;
+}
+body.oe-tight-cell-lists .tcm-cell li {
+  margin-inline-start: 0;
+}
