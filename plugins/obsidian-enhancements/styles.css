@@ -8,6 +8,19 @@ body.bujo-d .bujo-signifier {
   cursor: default;
 }
 
+/* Ink blocks (Ink plugin by Dale de Silva). Ink draws its block as an inline
+   widget holding a block element, so CodeMirror's two cursor helper images
+   (img.cm-widgetBuffer) beside it each sit on a line box of their own: an
+   empty text line above and below the block. Taking them out of the flow
+   removes those lines; they still exist for CodeMirror. The line's
+   active-line background (e.g. Code Block Customizer's) is dropped too. */
+body.oe-tight-ink .cm-line:has(> .ddc_ink_widget-root) > img.cm-widgetBuffer {
+  position: absolute;
+}
+body.oe-tight-ink .cm-line.cm-active:has(> .ddc_ink_widget-root) {
+  background: transparent !important;
+}
+
 /* Settings */
 .oe-theme-preview {
   display: flex;

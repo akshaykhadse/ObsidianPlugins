@@ -16,6 +16,7 @@ interface Settings {
   bars: FocusSettings; // hiding the tab bar, path bar and format bar
   tightTables: boolean; // less space between a table and the text above it
   tightCellLists: boolean; // bullets in table cells without Obsidian's extra list indent
+  tightInk: boolean; // no empty line above and below the Ink plugin's blocks in Live Preview
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -40,6 +41,7 @@ const DEFAULTS: Settings = {
   bars: { ...FOCUS_DEFAULTS },
   tightTables: false,
   tightCellLists: false,
+  tightInk: true,
   retiredPlugins: [],
 };
 // Power Editor Enhancements held the bullet journal before it moved here
@@ -50,6 +52,7 @@ const OLD_PLUGINS: [string, string][] = [
 const BODY = "oe-heading-colors";
 const TIGHT_TABLES = "oe-tight-tables";
 const TIGHT_CELL_LISTS = "oe-tight-cell-lists";
+const TIGHT_INK = "oe-tight-ink";
 const HEX = /^#[0-9a-f]{6}$/i;
 const OWN = "own";
 /** CSS colour for a saved value: a Flexoki hue (follows light and dark mode) or an own hex colour. */
@@ -83,6 +86,7 @@ export default class ObsidianEnhancements extends Plugin {
     document.body.removeClass(BODY);
     document.body.removeClass(TIGHT_TABLES);
     document.body.removeClass(TIGHT_CELL_LISTS);
+    document.body.removeClass(TIGHT_INK);
     this.bujo?.unload();
     this.focus?.unload();
   }
@@ -104,6 +108,7 @@ export default class ObsidianEnhancements extends Plugin {
       bars: loadFocusSettings(own?.bars),
       tightTables: typeof own?.tightTables === "boolean" ? own.tightTables : d.tightTables,
       tightCellLists: typeof own?.tightCellLists === "boolean" ? own.tightCellLists : d.tightCellLists,
+      tightInk: typeof own?.tightInk === "boolean" ? own.tightInk : d.tightInk,
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
     // older saves have no theme: name the one their colours match, if any
@@ -128,6 +133,7 @@ export default class ObsidianEnhancements extends Plugin {
     document.body.toggleClass(BODY, s.headingColors);
     document.body.toggleClass(TIGHT_TABLES, s.tightTables);
     document.body.toggleClass(TIGHT_CELL_LISTS, s.tightCellLists);
+    document.body.toggleClass(TIGHT_INK, s.tightInk);
     if (!this.styleEl) this.styleEl = document.head.createEl("style", { attr: { id: "oe-dynamic" } });
     const vars = s.headingHues.map((h, i) => (hue(h) ? `--h${i + 1}-color: ${hue(h)};` : "")).join(" ");
     const title = hue(s.titleHue) ? `--inline-title-color: ${hue(s.titleHue)};` : "";
@@ -245,6 +251,18 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
             this.plugin.focus.apply();
             void this.plugin.saveData(s);
           })
+      );
+    new Setting(containerEl).setName("Ink blocks").setHeading();
+    new Setting(containerEl)
+      .setName("Remove the gap around Ink blocks")
+      .setDesc(
+        "In Live Preview, a handwriting or drawing block from the Ink plugin gets an empty line above and below it, which also takes the active line's background while the cursor is on it. This removes both. Ink's own small margin stays."
+      )
+      .addToggle((t) =>
+        t.setValue(s.tightInk).onChange((v) => {
+          s.tightInk = v;
+          save();
+        })
       );
     renderBujoSettings(
       containerEl,

@@ -1,9 +1,9 @@
 {
   "id": "obsidian-enhancements",
   "name": "Obsidian Enhancements",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "minAppVersion": "1.5.0",
-  "description": "Additions to Obsidian itself: a Flexoki colour for the note title and each heading level, and bullet journal bullets ([>] [<] [-] [o] and your own) and signifiers, buttons to hide the tab bar, path bar and format bar, less space above tables and tighter bullets in table cells.",
+  "description": "Additions to Obsidian itself: a Flexoki colour for the note title and each heading level, and bullet journal bullets ([>] [<] [-] [o] and your own) and signifiers, buttons to hide the tab bar, path bar and format bar, less space above tables, tighter bullets in table cells and no empty lines around Ink blocks.",
   "author": "Akshay Khadse",
   "authorUrl": "https://github.com/akshaykhadse",
   "isDesktopOnly": false

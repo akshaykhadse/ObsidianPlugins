@@ -13,5 +13,6 @@ Additions to Obsidian itself, not tied to another plugin.
 - **Hide format bar**: a second ribbon button (and the command "Hide or show the format bar") hides Awesome Format Bar's toolbar at the top of notes. It only hides it; Awesome Format Bar's own settings are untouched.
 - **Less space above tables**: Obsidian needs a blank line before a table. With "Less space above tables" on (under Tables in settings, off by default), that blank line is folded away in Live Preview (it shows again while the cursor is on it), and the gap between a table and the block above it is made smaller in reading view. Notes are not changed.
 - **Tighter bullets in table cells**: lists inside table cells, as drawn by the Table Cell Markdown plugin, normally get Obsidian's list indent on top of their own. With "Tighter bullets in table cells" on (under Tables in settings, off by default) they sit close to the cell's left edge.
+- **Ink blocks**: in Live Preview the Ink plugin's handwriting and drawing blocks get an empty line above and below (CodeMirror's cursor helpers beside Ink's widget each take a line), and that space takes the active line's background while the cursor is on the block. "Remove the gap around Ink blocks" (on by default) removes both; Ink's own 1em margin stays.
 
 Moved here from Power Editor Fixes.
