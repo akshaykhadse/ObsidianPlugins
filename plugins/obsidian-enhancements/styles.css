@@ -22,6 +22,9 @@ body.oe-tight-ink .cm-line.cm-active:has(> .ddc_ink_widget-root) {
 }
 
 /* Settings */
+input.oe-ink-width {
+  width: 8em;
+}
 .oe-theme-preview {
   display: flex;
   gap: 8px;
