@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
 import { FLEXOKI, HUE_OPTIONS, hueVar, paletteCss, toHue } from "../../../shared/flexoki";
 import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
@@ -77,6 +78,7 @@ export default class ObsidianEnhancements extends Plugin {
     this.focus = new FocusFeature(this, this.settings.bars, () => this.saveData(this.settings));
     this.focus.load();
     this.addSettingTab(new ObsidianEnhancementsSettingTab(this.app, this));
+    this.registerDomEvent(document, "transitionend", (e) => this.inkSettled(e), true);
     this.app.workspace.onLayoutReady(async () => {
       const rest = "Its bullet journal is now part of Obsidian Enhancements.";
       if (await retirePlugins(this, OLD_PLUGINS, this.settings.retiredPlugins, rest)) await this.saveData(this.settings);
@@ -91,6 +93,26 @@ export default class ObsidianEnhancements extends Plugin {
     document.body.removeClass(TIGHT_INK);
     this.bujo?.unload();
     this.focus?.unload();
+  }
+
+  /**
+   * Ink keeps a block's line at least as tall as the block (min-height on its
+   * widget root) so the note does not jump while the block is redrawn. It
+   * takes that height while the block is still sliding between sizes, e.g.
+   * when an edit is finished, so the line can stay taller than the block
+   * until the note is reopened. Take it again once the slide has ended.
+   */
+  private inkSettled(e: TransitionEvent) {
+    const t = e.target;
+    if (!this.settings.tightInk || e.propertyName !== "height" || !(t instanceof HTMLElement)) return;
+    if (!t.matches(".ddc_ink_resize-container")) return;
+    const root = t.closest<HTMLElement>(".ddc_ink_widget-root");
+    const block = root?.querySelector<HTMLElement>(".ddc_ink_writing-embed, .ddc_ink_drawing-embed");
+    if (!root || !block || !root.style.minHeight) return;
+    const h = block.offsetHeight;
+    if (h <= 0 || `${h}px` === root.style.minHeight) return;
+    root.style.minHeight = `${h}px`;
+    EditorView.findFromDOM(root)?.requestMeasure();
   }
 
   async loadSettings() {
@@ -267,7 +289,7 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Remove the gap around Ink blocks")
       .setDesc(
-        "In Live Preview, a handwriting or drawing block from the Ink plugin gets an empty line above and below it, which also takes the active line's background while the cursor is on it. This removes both. Ink's own small margin stays."
+        "In Live Preview, a handwriting or drawing block from the Ink plugin gets an empty line above and below it, which also takes the active line's background while the cursor is on it, and can leave a gap below it after you finish an edit. This removes all of these. Ink's own small margin stays."
       )
       .addToggle((t) =>
         t.setValue(s.tightInk).onChange((v) => {
