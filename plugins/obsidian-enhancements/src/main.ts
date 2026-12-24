@@ -18,7 +18,8 @@ interface Settings {
   tightTables: boolean; // less space between a table and the text above it
   tightCellLists: boolean; // bullets in table cells without Obsidian's extra list indent
   tightInk: boolean; // no empty line above and below the Ink plugin's blocks in Live Preview
-  inkWidth: number; // width in px of the Ink plugin's handwriting blocks, 0 = the note's full width
+  inkWidth: number; // width in px of the Ink plugin's handwriting blocks on computers, 0 = the note's full width
+  inkWidthMobile: number; // the same on tablets and phones
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -45,6 +46,7 @@ const DEFAULTS: Settings = {
   tightCellLists: false,
   tightInk: true,
   inkWidth: 0,
+  inkWidthMobile: 0,
   retiredPlugins: [],
 };
 // Power Editor Enhancements held the bullet journal before it moved here
@@ -134,6 +136,7 @@ export default class ObsidianEnhancements extends Plugin {
       tightCellLists: typeof own?.tightCellLists === "boolean" ? own.tightCellLists : d.tightCellLists,
       tightInk: typeof own?.tightInk === "boolean" ? own.tightInk : d.tightInk,
       inkWidth: inkWidth(own?.inkWidth),
+      inkWidthMobile: inkWidth(own?.inkWidthMobile),
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
     // older saves have no theme: name the one their colours match, if any
@@ -163,7 +166,9 @@ export default class ObsidianEnhancements extends Plugin {
     const vars = s.headingHues.map((h, i) => (hue(h) ? `--h${i + 1}-color: ${hue(h)};` : "")).join(" ");
     const title = hue(s.titleHue) ? `--inline-title-color: ${hue(s.titleHue)};` : "";
     // Ink sizes a handwriting block to the width it is given and keeps its shape
-    const ink = s.inkWidth ? `\n.ddc_ink_writing-embed { width: min(100%, ${s.inkWidth}px); }` : "";
+    // settings sync between devices, so computers and tablets/phones (body.is-mobile) each have their own width
+    const width = (body: string, w: number) => (w ? `\n${body} .ddc_ink_writing-embed { width: min(100%, ${w}px); }` : "");
+    const ink = width("body:not(.is-mobile)", s.inkWidth) + width("body.is-mobile", s.inkWidthMobile);
     this.styleEl.textContent = `${paletteCss("oe", BODY)}\nbody.${BODY}.theme-light, body.${BODY}.theme-dark { ${vars} ${title} }${ink}`;
   }
 }
@@ -297,22 +302,33 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
           save();
         })
       );
-    new Setting(containerEl)
-      .setName("Width of handwriting blocks")
-      .setDesc(
-        "Ink makes a handwriting block as wide as the note, so it grows and shrinks with the window and its writing with it. Give a width in pixels to keep it that wide (it still narrows in a window too small for it). Leave empty for the note's full width. Drawing blocks keep the width you drag them to."
-      )
-      .addText((t) => {
-        t.inputEl.type = "number";
-        t.inputEl.min = "100";
-        t.inputEl.addClass("oe-ink-width");
-        t.setPlaceholder("Full width")
-          .setValue(s.inkWidth ? String(s.inkWidth) : "")
-          .onChange((v) => {
-            s.inkWidth = inkWidth(v);
-            save();
-          });
-      });
+    const widthRow = (name: string, desc: string, get: () => number, set: (w: number) => void) =>
+      new Setting(containerEl)
+        .setName(name)
+        .setDesc(desc)
+        .addText((t) => {
+          t.inputEl.type = "number";
+          t.inputEl.min = "100";
+          t.inputEl.addClass("oe-ink-width");
+          t.setPlaceholder("Full width")
+            .setValue(get() ? String(get()) : "")
+            .onChange((v) => {
+              set(inkWidth(v));
+              save();
+            });
+        });
+    widthRow(
+      "Width of handwriting blocks on computers",
+      "Ink makes a handwriting block as wide as the note, so it grows and shrinks with the window and its writing with it. Give a width in pixels to keep it that wide (it still narrows in a window too small for it). Leave empty for the note's full width. Drawing blocks keep the width you drag them to.",
+      () => s.inkWidth,
+      (w) => (s.inkWidth = w)
+    );
+    widthRow(
+      "Width of handwriting blocks on tablets and phones",
+      "The same, on tablets and phones. Settings sync between devices, so this is kept apart from the computer width. Leave empty for the note's full width.",
+      () => s.inkWidthMobile,
+      (w) => (s.inkWidthMobile = w)
+    );
     renderBujoSettings(
       containerEl,
       s.bujo,
