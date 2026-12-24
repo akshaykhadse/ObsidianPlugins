@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
 import { FLEXOKI, HUE_OPTIONS, hueVar, paletteCss, toHue } from "../../../shared/flexoki";
 import { LEGACY_ID, LEGACY_NAME, readLegacySettings, retirePlugins } from "../../../shared/takeover";
@@ -16,6 +17,9 @@ interface Settings {
   bars: FocusSettings; // hiding the tab bar, path bar and format bar
   tightTables: boolean; // less space between a table and the text above it
   tightCellLists: boolean; // bullets in table cells without Obsidian's extra list indent
+  tightInk: boolean; // no empty line above and below the Ink plugin's blocks in Live Preview
+  inkWidth: number; // width in px of the Ink plugin's handwriting blocks on computers, 0 = the note's full width
+  inkWidthMobile: number; // the same on tablets and phones
   retiredPlugins: string[]; // ids of replaced plugins already turned off
 }
 
@@ -40,6 +44,9 @@ const DEFAULTS: Settings = {
   bars: { ...FOCUS_DEFAULTS },
   tightTables: false,
   tightCellLists: false,
+  tightInk: true,
+  inkWidth: 0,
+  inkWidthMobile: 0,
   retiredPlugins: [],
 };
 // Power Editor Enhancements held the bullet journal before it moved here
@@ -50,6 +57,7 @@ const OLD_PLUGINS: [string, string][] = [
 const BODY = "oe-heading-colors";
 const TIGHT_TABLES = "oe-tight-tables";
 const TIGHT_CELL_LISTS = "oe-tight-cell-lists";
+const TIGHT_INK = "oe-tight-ink";
 const HEX = /^#[0-9a-f]{6}$/i;
 const OWN = "own";
 /** CSS colour for a saved value: a Flexoki hue (follows light and dark mode) or an own hex colour. */
@@ -72,6 +80,7 @@ export default class ObsidianEnhancements extends Plugin {
     this.focus = new FocusFeature(this, this.settings.bars, () => this.saveData(this.settings));
     this.focus.load();
     this.addSettingTab(new ObsidianEnhancementsSettingTab(this.app, this));
+    this.registerDomEvent(document, "transitionend", (e) => this.inkSettled(e), true);
     this.app.workspace.onLayoutReady(async () => {
       const rest = "Its bullet journal is now part of Obsidian Enhancements.";
       if (await retirePlugins(this, OLD_PLUGINS, this.settings.retiredPlugins, rest)) await this.saveData(this.settings);
@@ -83,8 +92,29 @@ export default class ObsidianEnhancements extends Plugin {
     document.body.removeClass(BODY);
     document.body.removeClass(TIGHT_TABLES);
     document.body.removeClass(TIGHT_CELL_LISTS);
+    document.body.removeClass(TIGHT_INK);
     this.bujo?.unload();
     this.focus?.unload();
+  }
+
+  /**
+   * Ink keeps a block's line at least as tall as the block (min-height on its
+   * widget root) so the note does not jump while the block is redrawn. It
+   * takes that height while the block is still sliding between sizes, e.g.
+   * when an edit is finished, so the line can stay taller than the block
+   * until the note is reopened. Take it again once the slide has ended.
+   */
+  private inkSettled(e: TransitionEvent) {
+    const t = e.target;
+    if (!this.settings.tightInk || e.propertyName !== "height" || !(t instanceof HTMLElement)) return;
+    if (!t.matches(".ddc_ink_resize-container")) return;
+    const root = t.closest<HTMLElement>(".ddc_ink_widget-root");
+    const block = root?.querySelector<HTMLElement>(".ddc_ink_writing-embed, .ddc_ink_drawing-embed");
+    if (!root || !block || !root.style.minHeight) return;
+    const h = block.offsetHeight;
+    if (h <= 0 || `${h}px` === root.style.minHeight) return;
+    root.style.minHeight = `${h}px`;
+    EditorView.findFromDOM(root)?.requestMeasure();
   }
 
   async loadSettings() {
@@ -104,6 +134,9 @@ export default class ObsidianEnhancements extends Plugin {
       bars: loadFocusSettings(own?.bars),
       tightTables: typeof own?.tightTables === "boolean" ? own.tightTables : d.tightTables,
       tightCellLists: typeof own?.tightCellLists === "boolean" ? own.tightCellLists : d.tightCellLists,
+      tightInk: typeof own?.tightInk === "boolean" ? own.tightInk : d.tightInk,
+      inkWidth: inkWidth(own?.inkWidth),
+      inkWidthMobile: inkWidth(own?.inkWidthMobile),
       retiredPlugins: own && Array.isArray(own.retiredPlugins) ? own.retiredPlugins : [],
     };
     // older saves have no theme: name the one their colours match, if any
@@ -128,11 +161,22 @@ export default class ObsidianEnhancements extends Plugin {
     document.body.toggleClass(BODY, s.headingColors);
     document.body.toggleClass(TIGHT_TABLES, s.tightTables);
     document.body.toggleClass(TIGHT_CELL_LISTS, s.tightCellLists);
+    document.body.toggleClass(TIGHT_INK, s.tightInk);
     if (!this.styleEl) this.styleEl = document.head.createEl("style", { attr: { id: "oe-dynamic" } });
     const vars = s.headingHues.map((h, i) => (hue(h) ? `--h${i + 1}-color: ${hue(h)};` : "")).join(" ");
     const title = hue(s.titleHue) ? `--inline-title-color: ${hue(s.titleHue)};` : "";
-    this.styleEl.textContent = `${paletteCss("oe", BODY)}\nbody.${BODY}.theme-light, body.${BODY}.theme-dark { ${vars} ${title} }`;
+    // Ink sizes a handwriting block to the width it is given and keeps its shape
+    // settings sync between devices, so computers and tablets/phones (body.is-mobile) each have their own width
+    const width = (body: string, w: number) => (w ? `\n${body} .ddc_ink_writing-embed { width: min(100%, ${w}px); }` : "");
+    const ink = width("body:not(.is-mobile)", s.inkWidth) + width("body.is-mobile", s.inkWidthMobile);
+    this.styleEl.textContent = `${paletteCss("oe", BODY)}\nbody.${BODY}.theme-light, body.${BODY}.theme-dark { ${vars} ${title} }${ink}`;
   }
+}
+
+/** A saved Ink block width: whole pixels from 100 to 4000, or 0 for the full width. */
+function inkWidth(v: unknown): number {
+  const n = typeof v === "number" ? v : typeof v === "string" ? parseInt(v, 10) : NaN;
+  return Number.isFinite(n) && n >= 100 ? Math.min(Math.round(n), 4000) : 0;
 }
 
 /** The theme whose colours these are, or "custom". */
@@ -246,6 +290,45 @@ class ObsidianEnhancementsSettingTab extends PluginSettingTab {
             void this.plugin.saveData(s);
           })
       );
+    new Setting(containerEl).setName("Ink blocks").setHeading();
+    new Setting(containerEl)
+      .setName("Remove the gap around Ink blocks")
+      .setDesc(
+        "In Live Preview, a handwriting or drawing block from the Ink plugin gets an empty line above and below it, which also takes the active line's background while the cursor is on it, and can leave a gap below it after you finish an edit. This removes all of these. Ink's own small margin stays."
+      )
+      .addToggle((t) =>
+        t.setValue(s.tightInk).onChange((v) => {
+          s.tightInk = v;
+          save();
+        })
+      );
+    const widthRow = (name: string, desc: string, get: () => number, set: (w: number) => void) =>
+      new Setting(containerEl)
+        .setName(name)
+        .setDesc(desc)
+        .addText((t) => {
+          t.inputEl.type = "number";
+          t.inputEl.min = "100";
+          t.inputEl.addClass("oe-ink-width");
+          t.setPlaceholder("Full width")
+            .setValue(get() ? String(get()) : "")
+            .onChange((v) => {
+              set(inkWidth(v));
+              save();
+            });
+        });
+    widthRow(
+      "Width of handwriting blocks on computers",
+      "Ink makes a handwriting block as wide as the note, so it grows and shrinks with the window and its writing with it. Give a width in pixels to keep it that wide (it still narrows in a window too small for it). Leave empty for the note's full width. Drawing blocks keep the width you drag them to.",
+      () => s.inkWidth,
+      (w) => (s.inkWidth = w)
+    );
+    widthRow(
+      "Width of handwriting blocks on tablets and phones",
+      "The same, on tablets and phones. Settings sync between devices, so this is kept apart from the computer width. Leave empty for the note's full width.",
+      () => s.inkWidthMobile,
+      (w) => (s.inkWidthMobile = w)
+    );
     renderBujoSettings(
       containerEl,
       s.bujo,
